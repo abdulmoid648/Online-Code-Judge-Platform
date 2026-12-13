@@ -8,8 +8,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install lint tool
+        run: pip install ruff
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Lint
+        run: ruff check .
       - name: Check Django configuration
         run: python manage.py check
         env:
@@ -22,3 +26,18 @@ jobs:
         run: docker compose config --quiet
       - name: Build application image
         run: docker compose build web worker
+      - name: Start stack and wait for health
+        run: docker compose up --detach --wait
+      - name: Run application tests
+        run: docker compose exec --no-TTY web python manage.py test
+      - name: Check health endpoint
+        run: python -c "import json, urllib.request; data=json.load(urllib.request.urlopen('http://localhost:8000/health/')); assert data == {'status': 'ok', 'checks': {'database': 'ok', 'queue': 'ok', 'worker': 'ok', 'mail': 'ok'}}, data; print(data)"
+      - name: Verify database data survives restart
+        run: |
+          docker compose exec --no-TTY db psql -U judge -d judge -c "CREATE TABLE ci_persistence_probe (id integer PRIMARY KEY); INSERT INTO ci_persistence_probe VALUES (1);"
+          docker compose restart db
+          docker compose up --detach --wait db
+          docker compose exec --no-TTY db psql -U judge -d judge -tAc "SELECT id FROM ci_persistence_probe" | grep -qx 1
+      - name: Stop stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans

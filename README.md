@@ -1,6 +1,6 @@
 # Online Code Judge Platform
 
-Phase 0–1 foundation for the Django online code judge.
+Phase 0-1 foundation for the Django online code judge.
 
 ## Run the complete development stack
 
@@ -10,7 +10,7 @@ Prerequisite: Docker Desktop with Compose. From this directory, run:
 docker compose up --build
 ```
 
-The command builds the app, applies migrations, and starts Django, PostgreSQL, Redis, Celery, and Mailpit. Health endpoint: http://localhost:8000/health/ . Mailpit: http://localhost:8025/ .
+The command builds the app, applies migrations, and starts Django, PostgreSQL, Redis, Celery, and Mailpit. Health endpoint: http://localhost:8000/health/ . It reports database, Redis queue, Celery worker, and Mailpit SMTP connectivity, returning HTTP 503 if a dependency is unavailable. Mailpit: http://localhost:8025/ .
 
 `.env` contains local demo values and is ignored by Git. The included values are unsafe for deployment. Change secrets and set `DEBUG=False` before any shared deployment. No host Python/PostgreSQL installation is needed.
 
@@ -19,3 +19,7 @@ Stop with Ctrl+C. `docker compose down` preserves database data; `docker compose
 ## Current scope
 
 This is infrastructure and health scaffolding only. Authentication, problem authoring, runner, and judging features are future phases.
+
+## Continuous integration
+
+GitHub Actions runs Ruff linting, Django configuration checks, Compose validation, image builds, a Compose stack startup/health smoke check, Django tests, and a PostgreSQL volume persistence check. It creates a temporary `.env` from `.env.example`; never commit the local `.env` file.
