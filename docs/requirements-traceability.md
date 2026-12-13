@@ -18,13 +18,13 @@ The proposal names **Abdul Moied Farooq (M1)** and **Ali Ateeq (M2)**. The assig
 | ID | PBL requirement | Phase | Proposed owner | Verification / evidence | Status |
 |---|---|---:|---|---|---|
 | PR-01 | Team has exactly two students; named members are Abdul Moied Farooq and Ali Ateeq. | 0 | Both | Proposal names both members; instructor/team confirmation if required. | Present in proposal; confirm team status |
-| PR-02 | Select a web stack and frontend approach. | 0 | Both | `proposal.docx`, this roadmap, and recorded team decision agree on Django, PostgreSQL, Django templates/HTMX, Tailwind, and CodeMirror. | Present in proposal; confirm final stack |
+| PR-02 | Select a web stack and frontend approach. | 0 | Both | `proposal.docx` and `docs/phase-0-kickoff.md` record Django, PostgreSQL, Django templates/HTMX, Tailwind, and CodeMirror; both members confirm. | Present in proposal; team confirmation pending |
 | PR-03 | Use a real database. | 1 | M1 | Compose starts PostgreSQL; integration tests use it; health check confirms connectivity. | In progress |
 | PR-04 | Start the complete system with one `docker compose up` command; Docker is the only host prerequisite. | 1, 5 | M2 | Clean-machine README walkthrough and Compose end-to-end smoke test; verify all required services become ready. | In progress |
 | PR-05 | Run student code on a self-hosted execution engine in Compose; never send it to a public compiler or paid execution API. | 5 | M2 | Architecture review, network-policy test, and runner integration tests show code stays in the local runner. | Planned |
-| PR-06 | Use Git branches and pull requests, with meaningful commits from both members. | 0, throughout | Both | Git history and PRs show contributions and peer reviews from both named members. | Needs team evidence |
+| PR-06 | Use Git branches and pull requests, with meaningful commits from both members. | 0, throughout | Both | Git history and PRs show contributions and peer reviews from both named members. | Branch/PR workflow documented; current history is M1-only, M2 evidence pending |
 | PR-07 | Record every significant AI development interaction and verify/correct AI output. | Throughout | Both | Dated entries in `docs/AI_USAGE_LOG.md`, linked to actual work and corrections. | In progress; log started |
-| PR-08 | Keep credentials out of Git; use environment variables and `.env.example`. | 0–1 | M2 | Secret scan plus `git ls-files` confirms `.env` is not tracked; clean setup succeeds using `.env.example`. | In progress |
+| PR-08 | Keep credentials out of Git; use environment variables and `.env.example`. | 0–1 | M2 | `git ls-files` confirms `.env` is not tracked; focused key/private-key pattern scan returned no matches; complete repository secret scanner and clean setup are still required. | Partial; dedicated scan pending |
 
 ## Roles, authentication, problems, tests, and student experience
 
@@ -177,10 +177,10 @@ The proposal names **Abdul Moied Farooq (M1)** and **Ali Ateeq (M2)**. The assig
 
 | Gate | Evidence needed | Current status |
 |---|---|---|
-| Every PBL requirement is mapped to a phase, proposed owner, and verification evidence. | This matrix. | Mapped; ownership proposal still needs teammate confirmation. |
-| Both members agree on stack, workflow, ownership, and first assignments. | Team kickoff record and task assignments. | Needs team confirmation. |
-| Both members can clone, install/use agreed tooling, run the app, and explain their tasks. | Other-member clean-checkout walkthrough. | Not verified. |
-| No secrets are tracked. | `git ls-files` and secret scan. | `.env` is ignored locally; full secret scan remains. |
-| Phase 1 stack, migrations, health checks, tests, lint, and image build pass. | Updated GitHub Actions run and clean Compose smoke test. | In progress on `phase-1/acceptance-checks`; updated workflow has not run yet. |
+| Every PBL requirement is mapped to a phase, proposed owner, and verification evidence. | This matrix. | Mapped; owner proposal is recorded in `docs/phase-0-kickoff.md` and awaits both members' confirmation. |
+| Both members agree on stack, workflow, ownership, and first assignments. | Team kickoff record and task assignments. | Decisions and proposed assignments are documented; M2 confirmation is pending. |
+| Both members can clone, install/use agreed tooling, run the app, and explain their tasks. | Other-member clean-checkout walkthrough. | M2 verification has not been recorded. Local Docker daemon is unavailable in this environment. |
+| No secrets are tracked. | `git ls-files` and secret scan. | `.env` is not tracked; `.env.example` is tracked; focused credential-pattern scan found no matches. A dedicated repository secret scanner remains pending. |
+| Phase 1 stack, migrations, health checks, tests, lint, and image build pass. | Updated GitHub Actions run and clean Compose smoke test. | Implementation is on `phase-1/acceptance-checks`; confirm the latest Actions run and clean Compose walkthrough. |
 
 Do not mark Phase 0 or Phase 1 complete until the corresponding gate evidence is recorded and both members review the result.
