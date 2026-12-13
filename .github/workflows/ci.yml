@@ -31,7 +31,19 @@ jobs:
       - name: Run application tests
         run: docker compose exec --no-TTY web python manage.py test
       - name: Check health endpoint
-        run: python -c "import json, urllib.request; data=json.load(urllib.request.urlopen('http://localhost:8000/health/')); assert data == {'status': 'ok', 'checks': {'database': 'ok', 'queue': 'ok', 'worker': 'ok', 'mail': 'ok'}}, data; print(data)"
+        run: |
+          python - <<'PY'
+          import json
+          from urllib.request import urlopen
+
+          data = json.load(urlopen("http://localhost:8000/health/"))
+          expected = {
+              "status": "ok",
+              "checks": {"database": "ok", "queue": "ok", "worker": "ok", "mail": "ok"},
+          }
+          assert data == expected, data
+          print(data)
+          PY
       - name: Verify database data survives restart
         run: |
           docker compose exec --no-TTY db psql -U judge -d judge -c "CREATE TABLE ci_persistence_probe (id integer PRIMARY KEY); INSERT INTO ci_persistence_probe VALUES (1);"
