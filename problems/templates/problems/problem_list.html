@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Problem bank</title></head>
+<body>
+<main>
+  <h1>Problem bank</h1>
+  {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  <p><a href="{% url 'problems:create' %}">Create a problem</a></p>
+  <form method="get" role="search">
+    <label for="id_q">Title</label> <input id="id_q" name="q" value="{{ filters.q }}" maxlength="200">
+    <label for="id_status">Status</label>
+    <select id="id_status" name="status"><option value="">Any</option>
+      {% for value, label in status_choices %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <label for="id_difficulty">Difficulty</label>
+    <select id="id_difficulty" name="difficulty"><option value="">Any</option>
+      {% for value, label in difficulty_choices %}<option value="{{ value }}"{% if filters.difficulty == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <label for="id_tag">Tag</label> <input id="id_tag" name="tag" value="{{ filters.tag }}" maxlength="40">
+    <button type="submit">Filter</button> <a href="{% url 'problems:list' %}">Clear</a>
+  </form>
+  {% if problems %}
+  <table>
+    <thead><tr><th>Title</th><th>Difficulty</th><th>Tags</th><th>Status</th><th>Public cases</th><th>Hidden cases</th>{% if user.role == "admin" %}<th>Author</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for problem in problems %}
+      <tr>
+        <td><a href="{% url 'problems:detail' problem.pk %}">{{ problem.title }}</a></td>
+        <td>{{ problem.get_difficulty_display }}</td>
+        <td>{{ problem.tags|join:", " }}</td>
+        <td>{{ problem.get_status_display }}</td>
+        <td>{{ problem.public_cases }}</td>
+        <td>{{ problem.hidden_cases }}</td>
+        {% if user.role == "admin" %}<td>{{ problem.created_by|default:"(deleted account)" }}</td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No problems match.</p>{% endif %}
+</main>
+</body>
+</html>

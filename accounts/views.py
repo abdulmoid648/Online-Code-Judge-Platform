@@ -163,7 +163,7 @@ def dashboard(request):
 
 @role_required("teacher")
 def teacher_portal(request):
-    return render(request, "accounts/portal.html", {"title": "Teacher / Judge area"})
+    return render(request, "accounts/teacher_portal.html")
 
 
 @role_required("student")

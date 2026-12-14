@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ problem.title }}</title></head>
+<body>
+<main>
+  <h1>{{ problem.title }}</h1>
+  {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  <p>Status: {{ problem.get_status_display }} | Difficulty: {{ problem.get_difficulty_display }}</p>
+  <p>Time: {{ problem.time_limit_ms }} ms | Memory: {{ problem.memory_limit_mb }} MB | Marks: {{ problem.marks }}</p>
+  <p>Tags: {{ problem.tags|join:", " }}</p>
+  <h2>Statement (Markdown source)</h2><pre>{{ problem.statement }}</pre>
+  <h2>Input format</h2><div>{{ problem.input_format|linebreaks }}</div>
+  <h2>Output format</h2><div>{{ problem.output_format|linebreaks }}</div>
+  <h2>Constraints</h2><div>{{ problem.constraints|linebreaks }}</div>
+  <h2>Starter code</h2>
+  {% for language, code in problem.starter_code.items %}<h3>{{ language }}</h3><pre>{{ code }}</pre>{% empty %}<p>No starter code.</p>{% endfor %}
+  <h2>Reference solution</h2><p>Language: {{ problem.get_reference_language_display }}</p>
+  <pre>{{ problem.reference_solution }}</pre>
+  <p>Comparison: {{ problem.get_comparison_mode_display }}{% if problem.comparison_mode == "float" %} (absolute tolerance {{ problem.float_tolerance }}){% endif %}</p>
+  <p>Public cases contribute to score: {{ problem.score_public_cases|yesno }}</p>
+  <h2>Test cases</h2>
+  <p>{{ public_count }} public, {{ hidden_count }} hidden. Hidden cases are visible only to the problem's author and administrators.</p>
+  <p><a href="{% url 'problems:case_create' problem.pk %}">Add a case</a> | <a href="{% url 'problems:case_import' problem.pk %}">Import cases</a></p>
+  <p>Export: <a href="{% url 'problems:case_export' problem.pk %}?format=json">JSON</a> | <a href="{% url 'problems:case_export' problem.pk %}?format=csv">CSV</a> | <a href="{% url 'problems:case_export' problem.pk %}?format=zip">ZIP</a></p>
+  {% if test_cases %}
+  <table>
+    <thead><tr><th>Order</th><th>Name</th><th>Visibility</th><th>Input</th><th>Expected output</th><th>Points</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for case in test_cases %}
+      <tr>
+        <td>{{ case.position }}</td><td>{{ case.name }}</td><td>{{ case.get_visibility_display }}</td>
+        <td><pre>{{ case.input_text|truncatechars:2000 }}</pre></td><td><pre>{{ case.expected_output|truncatechars:2000 }}</pre></td><td>{{ case.points }}</td>
+        <td><a href="{% url 'problems:case_edit' problem.pk case.pk %}">Edit</a>
+          <form method="post" action="{% url 'problems:case_delete' problem.pk case.pk %}">{% csrf_token %}<button type="submit">Delete</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No cases yet.</p>{% endif %}
+  <h2>Publishing</h2>
+  <p>Publishing requires a reference solution, at least 2 public and 8 hidden cases, and a sandbox run of the reference solution that passes every case within the limits. The sandbox runner is not available until Phase 5, so publishing is currently blocked.</p>
+  {% if problem.status == "draft" %}<form method="post" action="{% url 'problems:publish' problem.pk %}">{% csrf_token %}<button type="submit">Validate and publish</button></form>{% endif %}
+  {% if problem.status == "archived" %}
+  <form method="post" action="{% url 'problems:restore' problem.pk %}">{% csrf_token %}<button type="submit">Restore as draft</button></form>
+  {% else %}
+  <form method="post" action="{% url 'problems:archive' problem.pk %}">{% csrf_token %}<button type="submit">Archive</button></form>
+  {% endif %}
+  <p><a href="{% url 'problems:edit' problem.pk %}">Edit problem</a> | <a href="{% url 'problems:list' %}">Problem bank</a></p>
+</main>
+</body>
+</html>
