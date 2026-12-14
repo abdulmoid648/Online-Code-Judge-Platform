@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in</title></head>
+<body>
+<main>
+  <h1>Sign in</h1>
+  {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <label for="id_email">Email</label>{{ form.email }}{{ form.email.errors }}
+    <label for="id_password">Password</label>{{ form.password }}{{ form.password.errors }}
+    <button type="submit">Sign in</button>
+  </form>
+  <p><a href="{% url 'accounts:register' %}">Create a student account</a></p>
+  <p><a href="{% url 'accounts:password_reset' %}">Forgot password?</a></p>
+  <p><a href="{% url 'admin:login' %}">Administrator sign in</a></p>
+</main>
+</body>
+</html>

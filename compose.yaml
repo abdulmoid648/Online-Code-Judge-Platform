@@ -26,12 +26,12 @@ services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: judge
-      POSTGRES_USER: judge
+      POSTGRES_DB: ${POSTGRES_DB:-judge}
+      POSTGRES_USER: ${POSTGRES_USER:-judge}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-demo-only}
     volumes: ["postgres_data:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U judge -d judge"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 3s
       retries: 10

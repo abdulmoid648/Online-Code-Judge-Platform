@@ -30,10 +30,10 @@ The proposal names **Abdul Moied Farooq (M1)** and **Ali Ateeq (M2)**. The assig
 
 | ID | PBL requirement | Phase | Proposed owner | Verification / evidence | Status |
 |---|---|---:|---|---|---|
-| UR-01 | Enforce Admin, Teacher/Judge, and Student permissions on the server. | 2 | M1 | Role/permission tests cover allowed and denied server requests, including direct URL/API access. | Planned |
-| UR-02 | Admin has a separate sign-in page. | 2 | M1 | Authentication integration and browser test verifies separate route and access rules. | Planned |
-| UR-03 | Admin creates, edits, deactivates, and deletes teachers and students. | 2 | M1 | Admin account lifecycle API/UI tests cover each operation and authorization. | Planned |
-| UR-04 | Admin bulk-imports students from CSV. | 2 | M1 | CSV import tests cover valid rows, invalid rows, duplicates, and unauthorized access. | Planned |
+| UR-01 | Enforce Admin, Teacher/Judge, and Student permissions on the server. | 2 | M1 | Role/permission tests cover allowed and denied server requests, including direct URL/API access. | In progress; code/tests added, CI pending |
+| UR-02 | Admin has a separate sign-in page. | 2 | M1 | Authentication integration and browser test verifies separate route and access rules. | In progress; code/tests added, CI pending |
+| UR-03 | Admin creates, edits, deactivates, and deletes teachers and students. | 2 | M1 | Admin account lifecycle API/UI tests cover each operation and authorization. | In progress; code/tests added, CI pending |
+| UR-04 | Admin bulk-imports students from CSV. | 2 | M1 | CSV import tests cover valid rows, invalid rows, duplicates, and unauthorized access. | In progress; code/tests added, CI pending |
 | UR-05 | Admin controls enabled languages and maximum time/memory limits. | 2, 5 | M1 | Settings tests prove limits/language allowlist are enforced by API and runner. | Planned |
 | UR-06 | Admin controls AI and email settings. | 2, 7–8 | M1 | Settings tests verify toggles and configuration behavior; secrets remain server-side. | Planned |
 | UR-07 | Admin monitors queued/running/failed jobs, worker status, and runner health. | 5–6 | M2 | Dashboard/API integration test reports queue, worker, and runner states, including failures. | Planned |
@@ -48,9 +48,9 @@ The proposal names **Abdul Moied Farooq (M1)** and **Ali Ateeq (M2)**. The assig
 | UR-16 | Student sees assigned/available tests and joins with an access code when required. | 4 | M1 | Student API/browser tests cover assignment, code validation, and denied joins. | Planned |
 | UR-17 | Student solves problems, runs public cases, and submits against public and hidden cases. | 4–5 | M1 (workflow), M2 (runner) | End-to-end solve-to-judge flow plus runner integration tests. | Planned |
 | UR-18 | Student sees only their own submission history and released results/feedback. | 6 | M1 | Cross-student access tests and release-visibility end-to-end tests. | Planned |
-| AUTH-01 | Email/password login with securely hashed passwords. | 2 | M1 | Authentication tests verify hash storage and successful/failed login behavior. | Planned |
-| AUTH-02 | Email verification and forgot/reset password flows. | 2, 8 | M1 | Token-expiry, single-use, recipient, and email-content tests. | Planned |
-| AUTH-03 | Secure sessions and rate limiting or lockout after repeated failed logins. | 2 | M2 | Session/CSRF tests plus login throttling tests at the configured threshold. | Planned |
+| AUTH-01 | Email/password login with securely hashed passwords. | 2 | M1 | Authentication tests verify hash storage and successful/failed login behavior. | In progress; code/tests added, CI pending |
+| AUTH-02 | Email verification and forgot/reset password flows. | 2, 8 | M1 | Token-expiry, single-use, recipient, and email-content tests. | In progress; code/tests added, CI pending |
+| AUTH-03 | Secure sessions and rate limiting or lockout after repeated failed logins. | 2 | M2 | Session/CSRF tests plus login throttling tests at the configured threshold. | In progress; code/tests added, CI pending |
 | PROB-01 | Problem fields: title, Markdown statement, input/output formats, constraints, difficulty, tags, time/memory limits, marks, per-language starter code, and draft/published status. | 3 | M1 | Model/API validation tests and teacher authoring workflow. | Planned |
 | PROB-02 | At least two public examples per problem; students can see their input and expected output. | 3–4, 8 | M1 | Seed verification counts examples; student-page/API tests verify public examples render. | Planned |
 | PROB-03 | At least eight hidden cases per problem, including edge and maximum-size cases; hidden input/expected output never reaches student surfaces or the sandbox. | 3, 5, 8–9 | M2 | Per-problem seed count/quality checks; exhaustive leak tests over student APIs/pages/errors; runner filesystem inspection. | Planned |
@@ -136,8 +136,8 @@ The proposal names **Abdul Moied Farooq (M1)** and **Ali Ateeq (M2)**. The assig
 
 | ID | PBL requirement | Phase | Proposed owner | Verification / evidence | Status |
 |---|---|---:|---|---|---|
-| TEST-01 | Unit tests for output comparisons, verdict mapping, scoring, timer/test status, permissions, and AI response validation. | 3–7 | M2 | Named unit-test suites and CI test report. | Planned |
-| TEST-02 | Integration/API tests cover every endpoint, success/failure, wrong-role access, and students cannot reach staff features or read another student's code/submissions. | 2–6 | M2 | Endpoint inventory cross-linked to API tests; cross-user/role denial tests. | Planned |
+| TEST-01 | Unit tests for output comparisons, verdict mapping, scoring, timer/test status, permissions, and AI response validation. | 3–7 | M2 | Named unit-test suites and CI test report. | In progress; Phase 2 auth/role tests added, remaining suites planned |
+| TEST-02 | Integration/API tests cover every endpoint, success/failure, wrong-role access, and students cannot reach staff features or read another student's code/submissions. | 2–6 | M2 | Endpoint inventory cross-linked to API tests; cross-user/role denial tests. | In progress; Phase 2 route tests added, remaining endpoints planned |
 | TEST-03 | Hidden-test leak test covers every student endpoint/page, errors, and failed-hidden results. | 3, 5, 9 | M2 | Automated payload/page scans seeded with unique hidden markers. | Planned |
 | TEST-04 | Every supported language produces Accepted, Wrong Answer, Compilation Error, Runtime Error, TLE, MLE, and OLE in runner tests. | 5 | M2 | Language-by-verdict test matrix; unsupported verdicts explicitly documented if platform constraints prevent a case. | Planned |
 | TEST-05 | Malicious tests: infinite loop, fork/process bomb, memory bomb, huge output, host/env reads, network, disk fill, test-file discovery/read; platform survives and submissions remain isolated. | 5, 9 | M2 | Adversarial sandbox suite and machine-readable results for each attack. | Planned |
@@ -184,3 +184,13 @@ The proposal names **Abdul Moied Farooq (M1)** and **Ali Ateeq (M2)**. The assig
 | Phase 1 stack, migrations, health checks, tests, lint, and image build pass. | Updated GitHub Actions run and clean Compose smoke test. | Implementation is on `phase-1/acceptance-checks`; confirm the latest Actions run and clean Compose walkthrough. |
 
 Do not mark Phase 0 or Phase 1 complete until the corresponding gate evidence is recorded and both members review the result.
+
+## Phase 2 gate status
+
+| Gate | Evidence needed | Current status |
+|---|---|---|
+| Email-based accounts, verification, password reset, and separate staff sign-in work. | `accounts` app tests and a Compose/Mailpit check. | Implementation and tests added; CI has not run on this branch yet. |
+| Roles are enforced on server routes; admin account lifecycle and CSV import are restricted to administrators. | Role denial tests, admin form/action tests, and CSV validation tests. | Implementation and tests added; results pending CI. |
+| Login throttling covers both normal and Django admin sign-in; sessions/CSRF/security headers are configured. | Repeated-failure tests against both sign-in routes and session/security-header tests. | Implementation and tests added; results pending CI. |
+| Important account and authentication actions are audited. | Audit-event assertions for login, registration, email verification, password reset, account changes, and CSV imports. | Audit model/signals and assertions added; results pending CI. |
+| Initial administrator can be created safely. | Run `docker compose exec web python manage.py createsuperuser` on a fresh database and verify Admin role/verified email. | Command is documented; requires a working Docker engine and manual execution. |

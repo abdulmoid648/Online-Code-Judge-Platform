@@ -15,7 +15,9 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Check Django configuration
-        run: python manage.py check
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
         env:
           SECRET_KEY: ci-only-not-a-secret
           DEBUG: "True"
