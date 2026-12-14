@@ -17,7 +17,6 @@ from accounts.views import (
     verify_email,
 )
 
-
 app_name = "accounts"
 urlpatterns = [
     path("login/", login_view, name="login"),

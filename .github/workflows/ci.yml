@@ -9,7 +9,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install lint tool
-        run: pip install ruff
+        run: pip install ruff==0.17.7
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Lint
