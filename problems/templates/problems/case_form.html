@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }}</title></head>
+<body>
+<main>
+  <h1>{{ title }} for {{ problem.title }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save case</button>
+  </form>
+  <p><a href="{% url 'problems:detail' problem.pk %}">Back to problem</a></p>
+</main>
+</body>
+</html>
