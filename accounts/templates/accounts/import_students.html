@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Import students</title></head>
+<body>
+<main>
+  <h1>Import students from CSV</h1>
+  <p>CSV columns: email, first_name, last_name. Maximum file size: 1 MB; maximum rows: 500.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label for="id_file">CSV file</label><input id="id_file" type="file" name="file" accept=".csv,text/csv" required>
+    <button type="submit">Import students</button>
+  </form>
+</main>
+</body>
+</html>

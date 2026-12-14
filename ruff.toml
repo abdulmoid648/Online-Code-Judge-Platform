@@ -1,0 +1,12 @@
+target-version = "py312"
+line-length = 120
+# Generated Django migrations are not hand-maintained.
+extend-exclude = ["*/migrations/*"]
+
+[lint]
+ignore = [
+    # Django reads Meta/ModelForm/migration class attributes as plain mutable class-level values.
+    "RUF012",
+    # Windows checkouts and bind mounts report every file as executable; Git tracks real modes.
+    "EXE002",
+]

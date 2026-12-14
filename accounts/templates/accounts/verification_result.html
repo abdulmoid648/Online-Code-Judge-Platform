@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Account verification</title></head>
+<body>
+<main>
+  {% if verified %}
+    <h1>Email verified</h1><p>You can now <a href="{% url 'accounts:login' %}">sign in</a>.</p>
+  {% else %}
+    <h1>Link is invalid or expired</h1><p>Request a new verification or invitation link.</p>
+  {% endif %}
+</main>
+</body>
+</html>

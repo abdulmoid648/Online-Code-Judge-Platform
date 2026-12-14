@@ -1,4 +1,10 @@
 from django.contrib import admin
-from django.http import JsonResponse
-from django.urls import path
-urlpatterns = [path("health/", lambda request: JsonResponse({"status": "ok"}), name="health"), path("admin/", admin.site.urls)]
+from django.urls import include, path
+
+from config.health import health
+
+urlpatterns = [
+    path("health/", health, name="health"),
+    path("admin/", admin.site.urls),
+    path("accounts/", include("accounts.urls")),
+]
