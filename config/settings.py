@@ -21,6 +21,8 @@ INSTALLED_APPS = [
     "accounts.apps.AccountsConfig",
     "problems.apps.ProblemsConfig",
     "judge.apps.JudgeConfig",
+    "assessments.apps.AssessmentsConfig",
+    "submissions.apps.SubmissionsConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -73,6 +75,13 @@ CELERY_TASK_EAGER_PROPAGATES = TESTING
 RUNNER_URL = os.getenv("RUNNER_URL", "")
 RUNNER_TOKEN = os.getenv("RUNNER_TOKEN", "")
 RUNNER_TIMEOUT_S = int(os.getenv("RUNNER_TIMEOUT_S", "300"))
+
+RUNS_PER_MINUTE = int(os.getenv("RUNS_PER_MINUTE", "10"))
+CELERY_BEAT_SCHEDULE = {
+    # Deadline auto-submit backstop: finalizes expired attempts even when no browser is open.
+    "sweep-expired-attempts": {"task": "submissions.tasks.sweep_expired_attempts", "schedule": 60.0},
+    "requeue-stuck-submissions": {"task": "submissions.tasks.requeue_stuck_submissions", "schedule": 300.0},
+}
 EMAIL_HOST = os.getenv("EMAIL_HOST", "mailpit")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "1025"))
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@judge.local")

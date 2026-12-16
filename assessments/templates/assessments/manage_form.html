@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }}</title></head>
+<body>
+<main>
+  <h1>{{ title }}</h1>
+  <p>Times use the server's time zone (UTC). A student's deadline is the earlier of their start time plus the duration and the end of the window.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% if assessment and assessment.has_password %}<p>This test currently has a password.</p>{% endif %}
+    <button type="submit">Save test</button>
+  </form>
+  <p><a href="{% if assessment %}{% url 'assessments:manage_detail' assessment.pk %}{% else %}{% url 'assessments:manage_list' %}{% endif %}">Cancel</a></p>
+</main>
+</body>
+</html>
