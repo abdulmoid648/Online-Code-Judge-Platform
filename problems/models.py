@@ -120,3 +120,36 @@ class TestCase(models.Model):
 
     def __str__(self):
         return f"{self.problem}: {self.name} ({self.visibility})"
+
+
+class ProblemValidation(models.Model):
+    """One run of the reference solution against every case, requested before publishing.
+
+    ``case_results`` holds per-case pass/fail, status and timing only: never inputs or outputs.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for the runner"
+        RUNNING = "running", "Running"
+        PASSED = "passed", "Passed and published"
+        FAILED = "failed", "Failed"
+        ERROR = "error", "Could not validate"
+
+    problem = models.ForeignKey(Problem, on_delete=models.CASCADE, related_name="validations")
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    problem_updated_at = models.DateTimeField()
+    case_results = models.JSONField(default=list, blank=True)
+    messages = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+
+    @property
+    def in_progress(self):
+        return self.status in {self.Status.PENDING, self.Status.RUNNING}
+
+    def __str__(self):
+        return f"{self.problem} validation {self.status}"

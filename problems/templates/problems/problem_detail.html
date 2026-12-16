@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ problem.title }}</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ problem.title }}</title>{% if validation.in_progress %}<meta http-equiv="refresh" content="3">{% endif %}</head>
 <body>
 <main>
   <h1>{{ problem.title }}</h1>
@@ -39,8 +39,23 @@
   </table>
   {% else %}<p>No cases yet.</p>{% endif %}
   <h2>Publishing</h2>
-  <p>Publishing requires a reference solution, at least 2 public and 8 hidden cases, and a sandbox run of the reference solution that passes every case within the limits. The sandbox runner is not available until Phase 5, so publishing is currently blocked.</p>
-  {% if problem.status == "draft" %}<form method="post" action="{% url 'problems:publish' problem.pk %}">{% csrf_token %}<button type="submit">Validate and publish</button></form>{% endif %}
+  <p>Publishing requires a reference solution, at least 2 public and 8 hidden cases, and a sandbox run of the reference solution that passes every case within the limits. Any later change to the problem or its cases returns it to draft.</p>
+  {% if validation %}
+  <h3>Latest validation: {{ validation.get_status_display }}</h3>
+  <p>Requested {{ validation.created_at }}{% if validation.finished_at %}, finished {{ validation.finished_at }}{% endif %}.{% if validation.in_progress %} This page refreshes automatically.{% endif %}</p>
+  {% if validation.messages %}<ul>{% for message in validation.messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% if validation.case_results %}
+  <table>
+    <thead><tr><th>Case</th><th>Visibility</th><th>Result</th><th>Status</th><th>CPU ms</th><th>Memory KB</th></tr></thead>
+    <tbody>
+    {% for row in validation.case_results %}
+      <tr><td>{{ row.name }}</td><td>{{ row.visibility }}</td><td>{{ row.passed|yesno:"Pass,Fail" }}</td><td>{{ row.status }}</td><td>{{ row.time_ms }}</td><td>{{ row.memory_kb }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% endif %}
+  {% if problem.status == "draft" and not validation.in_progress %}<form method="post" action="{% url 'problems:publish' problem.pk %}">{% csrf_token %}<button type="submit">Validate and publish</button></form>{% endif %}
   {% if problem.status == "archived" %}
   <form method="post" action="{% url 'problems:restore' problem.pk %}">{% csrf_token %}<button type="submit">Restore as draft</button></form>
   {% else %}
