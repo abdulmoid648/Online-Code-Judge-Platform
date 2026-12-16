@@ -38,7 +38,7 @@ The proposal names **Abdul Moied Farooq (M1)** and **Ali Ateeq (M2)**. The assig
 | UR-06 | Admin controls AI and email settings. | 2, 7–8 | M1 | Settings tests verify toggles and configuration behavior; secrets remain server-side. | Planned |
 | UR-07 | Admin monitors queued/running/failed jobs, worker status, and runner health. | 5–6 | M2 | Dashboard/API integration test reports queue, worker, and runner states, including failures. | Planned |
 | UR-08 | Admin views all problems, tests, submissions, and important audit events. | 6 | M1 | Staff-role API/UI tests and audit-event tests cover the admin views. | Planned |
-| UR-09 | Teacher creates, edits, publishes, and archives problems, public examples, and hidden cases. | 3 | M1 | Teacher workflow integration tests cover draft/edit/publish/archive and case management. | In progress; draft/edit/archive/restore and case CRUD pass 60-test suite in isolated Compose (2026-12-14); publish gate implemented but blocked until Phase 5 runner; CI pending |
+| UR-09 | Teacher creates, edits, publishes, and archives problems, public examples, and hidden cases. | 3 | M1 | Teacher workflow integration tests cover draft/edit/publish/archive and case management. | Done except publish: draft/edit/archive/restore and cases accepted (tests, CI, HTTP walkthrough 2026-12-14); publishing waits for the Phase 5 runner |
 | UR-10 | Teacher creates timed tests with selected problems, open/close times, duration, languages, submission limits, scoring, access code/password, and student assignment or code-based joining. | 4 | M1 | API and end-to-end tests cover configuration, assignment, code/password joining, and boundary cases. | Planned |
 | UR-11 | Staff can view student code and hidden-test details; students cannot access hidden details. | 3, 6 | M2 | Hidden-data leak tests exercise every student endpoint/page, errors, and failed hidden submissions. | In progress; Phase 3 route matrix (anonymous/student/other teacher on every problem route, incl. error responses) passes locally; submission surfaces are Phase 4-6 |
 | UR-12 | Teacher can view unsubmitted student drafts during and after a test. | 4, 6 | M1 | Role-aware API and browser tests verify draft visibility to staff and privacy from other students. | Planned |
@@ -201,8 +201,8 @@ Phase 2 local verification on 2026-12-14: clean namespaced Compose stack started
 
 | Gate | Evidence needed | Current status |
 |---|---|---|
-| Teachers can create/edit problem drafts with formats, limits, difficulty/tags, marks, comparison rules, starter code, and reference solution. | Model/form/browser workflow and validation tests. | Automated tests pass locally (2026-12-14). Manual browser walkthrough and CI pending. |
-| Teachers can add/edit/delete and import/export public/hidden cases without cross-role or cross-owner disclosure. | Case CRUD/import/export tests and wrong-role/wrong-owner denial checks. | Tests pass locally (2026-12-14): route matrix for anonymous users, students, and other teachers (403/302, no hidden strings, no state change); malformed imports return 400; exports round-trip. CI pending. |
+| Teachers can create/edit problem drafts with formats, limits, difficulty/tags, marks, comparison rules, starter code, and reference solution. | Model/form/browser workflow and validation tests. | Automated tests pass locally and in CI on merge (PR #2). HTTP walkthrough against the running stack passed (2026-12-14). |
+| Teachers can add/edit/delete and import/export public/hidden cases without cross-role or cross-owner disclosure. | Case CRUD/import/export tests and wrong-role/wrong-owner denial checks. | Tests pass locally (2026-12-14): route matrix for anonymous users, students, and other teachers (403/302, no hidden strings, no state change); malformed imports return 400; exports round-trip. Confirmed again over HTTP on the running stack (2026-12-14). |
 | Each comparison mode behaves as specified. | Unit tests for exact, trim, tokens, and float, including edge cases. | Tests pass locally (2026-12-14). |
 | Publishing cannot bypass reference-solution validation. | Publish attempts before the runner exists stay draft and report the missing runner; the gate blocks on any failing/over-limit case. | Fail-closed in production (`UnavailableRunner`); gate logic tested with a fake runner. **Real-runner publication acceptance is blocked on Phase 5.** |
 
@@ -210,4 +210,21 @@ Phase 3 local verification on 2026-12-14 (Claude Code, isolated Compose project 
 
 M2 review: Abdullah reported on 2026-12-14 that Ali (M2) reviewed and confirmed the Phase 3 work. The review was verbal; no written PR review is on record yet. Add the PR link when one exists.
 
-Do not mark Phase 3 complete until the Phase 3 commit passes CI, a manual browser walkthrough is recorded, and reference validation runs through the real Phase 5 runner.
+Phase 3 was merged to `main` via PR #1 (Phase 2) and PR #2 (Phase 3), merge commit `d145a12`.
+
+Running-stack walkthrough on 2026-12-14 (Claude Code, `ocjp-phase2-test`, `DEBUG=True` dev server): a script inside the web container drove real HTTP requests with throwaway accounts, then deleted them. 16/16 checks passed:
+- teacher sign-in and the problem-bank link;
+- create form (empty tags) and creating a draft;
+- adding a public and a hidden case;
+- JSON import, plus a malformed import rejected with 400;
+- CSV export;
+- publish refused, with the problem staying draft;
+- archive, then restore;
+- student gets 403 on the bank, detail, export, and edit pages, with no hidden input/output in any response;
+- another teacher gets 403;
+- anonymous visitor redirected to sign-in;
+- audit events recorded.
+
+This was a scripted HTTP check, not a visual review of the pages. Abdullah separately confirmed student sign-in and the student area in a browser.
+
+**Phase 3 status: accepted for everything that does not depend on the runner.** The remaining gate item, publishing only after the reference solution passes every case through the real runner, is re-tested in Phase 5.

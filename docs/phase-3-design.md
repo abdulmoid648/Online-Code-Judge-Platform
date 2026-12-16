@@ -106,10 +106,8 @@ Commands:
 - `exec web python manage.py test`: 60 tests, OK (20 accounts, 40 problems).
 - Ruff 0.17.7, run in a throwaway `python:3.12-slim` container: all checks passed.
 
-Not yet done:
+Merged to `main` via PR #2 (merge `d145a12`). The HTTP walkthrough on the running stack passed 16/16 checks (see the traceability matrix).
 
-- Manual browser walkthrough of the teacher workflow.
-- GitHub Actions run.
-- Real-runner publication validation (Phase 5).
+Still open: real-runner publication validation (Phase 5).
 
 M2 review: Abdullah reported on 2026-12-14 that Ali (M2) reviewed and confirmed this work. The review was verbal; no written PR review is on record yet.
