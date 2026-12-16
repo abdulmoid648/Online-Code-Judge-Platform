@@ -4,8 +4,8 @@
 
 | Name | Roll number | GitHub |
 |---|---|---|
-| Abdul Moied Farooq | [ROLL-NO] | abdulmoid648 |
-| Ali Ateeq | [ROLL-NO] | aliateeq70 |
+| Abdul Moied Farooq | 54182 | abdulmoid648 |
+| Ali Ateeq | 53488 | aliateeq70 |
 
 An online judge for timed programming tests. Teachers write problems with public examples and hidden test cases, check a reference solution in the sandbox before publishing, and run timed tests. Students join a test with an access code, solve problems in a split editor view, and get verdicts from an execution engine that runs every program in a fresh, locked-down Docker container. An optional AI judge reviews each submission (quality, complexity, hard-coding) and contributes a teacher-weighted share of the score.
 
