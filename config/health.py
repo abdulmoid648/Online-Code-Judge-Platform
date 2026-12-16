@@ -8,6 +8,11 @@ from redis import Redis
 from redis.exceptions import RedisError
 
 from config.celery import app as celery_app
+from judge.runner_client import HttpRunner
+
+
+def runner_healthy():
+    return HttpRunner().healthy(timeout=2)
 
 
 def health(request):
@@ -30,6 +35,8 @@ def health(request):
         checks["worker"] = "ok" if celery_app.control.ping(timeout=1) else "unavailable"
     except (KombuError, OSError):
         checks["worker"] = "unavailable"
+
+    checks["runner"] = "ok" if settings.RUNNER_URL and runner_healthy() else "unavailable"
 
     try:
         with smtplib.SMTP(settings.EMAIL_HOST, settings.EMAIL_PORT, timeout=1) as mail_server:

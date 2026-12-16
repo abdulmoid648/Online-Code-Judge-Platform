@@ -41,7 +41,7 @@ jobs:
           data = json.load(urlopen("http://localhost:8000/health/"))
           expected = {
               "status": "ok",
-              "checks": {"database": "ok", "queue": "ok", "worker": "ok", "mail": "ok"},
+              "checks": {"database": "ok", "queue": "ok", "worker": "ok", "runner": "ok", "mail": "ok"},
           }
           assert data == expected, data
           print(data)
