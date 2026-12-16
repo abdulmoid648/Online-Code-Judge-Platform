@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My tests</title></head>
+<body>
+<main>
+  <h1>My tests</h1>
+  {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  <h2>Join with an access code</h2>
+  <form method="post" action="{% url 'assessments:join' %}">
+    {% csrf_token %}
+    <label>Access code {{ join_form.access_code }}</label>
+    <label>Password (if the test has one) {{ join_form.password }}</label>
+    <button type="submit">Join test</button>
+  </form>
+
+  <h2>Assigned to me</h2>
+  {% if assigned %}
+  <ul>
+  {% for assessment, attempt in assigned %}
+    <li>
+      <strong>{{ assessment.title }}</strong>: {{ assessment.starts_at }} to {{ assessment.ends_at }}, {{ assessment.duration_minutes }} minutes.
+      {% if attempt %}<a href="{% url 'assessments:attempt' attempt.pk %}">{% if attempt.finalized_at %}View{% else %}Continue{% endif %}</a>
+      {% elif now < assessment.starts_at %}Opens later.
+      {% else %}
+        <form method="post" action="{% url 'assessments:start_assigned' assessment.pk %}">
+          {% csrf_token %}
+          {% if assessment.has_password %}<label>Password <input type="password" name="password" maxlength="128"></label>{% endif %}
+          <button type="submit">Start (the timer starts now)</button>
+        </form>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  {% else %}<p>No upcoming assigned tests.</p>{% endif %}
+
+  <h2>My attempts</h2>
+  {% if attempts %}
+  <ul>{% for attempt in attempts %}<li><a href="{% url 'assessments:attempt' attempt.pk %}">{{ attempt.assessment.title }}</a>, started {{ attempt.started_at }}{% if attempt.finalized_at %}, finished{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p>No attempts yet.</p>{% endif %}
+  <p><a href="{% url 'accounts:dashboard' %}">Account</a></p>
+</main>
+</body>
+</html>
