@@ -38,6 +38,11 @@ class Submission(models.Model):
     max_memory_kb = models.PositiveIntegerField(default=0)
     compile_output = models.TextField(blank=True)
     exec_score = models.DecimalField(max_digits=6, decimal_places=4, null=True, blank=True)
+    ai_score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    final_score = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    override_score = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    feedback = models.TextField(blank=True, max_length=5000)
+    needs_review = models.BooleanField(default=False)
     judge_generation = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     judged_at = models.DateTimeField(null=True, blank=True)
@@ -45,6 +50,10 @@ class Submission(models.Model):
     class Meta:
         ordering = ("-created_at", "-id")
         indexes = (models.Index(fields=("attempt", "problem", "kind")), models.Index(fields=("status",)))
+
+    @property
+    def effective_score(self):
+        return self.override_score if self.override_score is not None else self.final_score
 
     @property
     def in_progress(self):

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submissions - {{ assessment.title }}</title></head>
+<body>
+<main>
+  <h1>Submissions: {{ assessment.title }}</h1>
+  {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  <p><a href="{% url 'assessments:manage_detail' assessment.pk %}">Test</a> | <a href="{% url 'submissions:results' assessment.pk %}">Results and release</a></p>
+  <form method="get">
+    <label>Problem <select name="problem"><option value="">All</option>{% for problem in problems %}<option value="{{ problem.pk }}"{% if filters.problem == problem.pk|stringformat:"s" %} selected{% endif %}>{{ problem.title }}</option>{% endfor %}</select></label>
+    <label>Student email <input name="student" value="{{ filters.student }}"></label>
+    <label>Verdict <select name="verdict"><option value="">All</option>{% for code, label in verdicts %}<option value="{{ code }}"{% if filters.verdict == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label><input type="checkbox" name="review" value="1"{% if filters.review == "1" %} checked{% endif %}> Needs review only</label>
+    <button type="submit">Filter</button>
+  </form>
+  <h2>Rejudge a whole problem</h2>
+  {% for problem in problems %}
+    <form method="post" action="{% url 'submissions:rejudge_problem' assessment.pk problem.pk %}" style="display:inline">{% csrf_token %}<button type="submit">Rejudge {{ problem.title }}</button></form>
+  {% endfor %}
+  <h2>Submissions ({{ submissions|length }})</h2>
+  <table>
+    <thead><tr><th>#</th><th>Student</th><th>Problem</th><th>Language</th><th>Verdict</th><th>Passed</th><th>Score</th><th>AI</th><th>Review</th><th>When</th></tr></thead>
+    <tbody>
+    {% for s in submissions %}
+      <tr>
+        <td><a href="{% url 'submissions:detail' s.pk %}">{{ s.pk }}</a></td>
+        <td>{{ s.student.email }}</td><td>{{ s.problem.title }}</td><td>{{ s.language }}</td>
+        <td>{% if s.in_progress %}{{ s.get_status_display }}{% else %}{{ s.get_verdict_display }}{% endif %}{% if s.is_auto %} (auto){% endif %}</td>
+        <td>{{ s.passed_count }}/{{ s.total_count }}</td>
+        <td>{{ s.effective_score|default_if_none:"-" }}{% if s.override_score is not None %} (overridden){% endif %}</td>
+        <td>{{ s.ai_score|default_if_none:"-" }}</td>
+        <td>{% if s.needs_review %}Flagged{% endif %}</td>
+        <td>{{ s.created_at }}</td>
+      </tr>
+    {% empty %}<tr><td colspan="10">No submissions.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

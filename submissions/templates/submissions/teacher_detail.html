@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submission {{ submission.pk }}</title>
+<style>pre { background:#f5f5f5; padding:.5rem; white-space:pre-wrap; word-break:break-word; max-height:20rem; overflow:auto; } td, th { border:1px solid #ddd; padding:.25rem .5rem; vertical-align:top; } table { border-collapse:collapse; }</style></head>
+<body>
+<main>
+  <h1>Submission {{ submission.pk }}</h1>
+  {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  <p><a href="{% url 'submissions:assessment_list' assessment.pk %}">All submissions</a></p>
+  <p>Student: {{ submission.student.email }} | Problem: {{ submission.problem.title }} ({{ submission.problem.marks }} marks) | Language: {{ submission.language }}{% if submission.is_auto %} | Auto-submitted at the deadline{% endif %}</p>
+  <p>Status: {{ submission.get_status_display }} | Verdict: <strong>{{ submission.get_verdict_display|default:"-" }}</strong> | Passed {{ submission.passed_count }}/{{ submission.total_count }} | Max CPU {{ submission.max_time_ms }} ms | Max memory {{ submission.max_memory_kb }} KB</p>
+  <p>Test-case score: {{ submission.exec_score|default_if_none:"-" }} | AI score: {{ submission.ai_score|default_if_none:"-" }} (weight {{ submission.problem.ai_weight_percent }}%) | Final: {{ submission.final_score|default_if_none:"-" }} | Override: {{ submission.override_score|default_if_none:"none" }}{% if submission.needs_review %} | <strong>Flagged for review</strong>{% endif %}</p>
+
+  <h2>Code</h2><pre>{{ submission.code }}</pre>
+  {% if submission.compile_output %}<h2>Compiler output</h2><pre>{{ submission.compile_output }}</pre>{% endif %}
+
+  <h2>AI judge</h2>
+  {% if ai %}
+    <p>Status: {{ ai.get_status_display }}{% if ai.model %} | Model {{ ai.model }} | Prompt {{ ai.prompt_version }}{% endif %}</p>
+    {% if ai.result %}
+      <p>Assessment: <strong>{{ ai.result.assessment }}</strong> | Score {{ ai.result.score }} | Confidence {{ ai.result.confidence }}</p>
+      <p>Flags: {% for flag, on in ai.result.flags.items %}{% if on %}<strong>{{ flag }}</strong> {% endif %}{% empty %}none{% endfor %}</p>
+      <p>Complexity: time {{ ai.result.complexity.time }}, space {{ ai.result.complexity.space }}</p>
+      <p>Reasoning: {{ ai.result.reasoning }}</p>
+      {% if ai.result.issues %}<p>Issues:</p><ul>{% for issue in ai.result.issues %}<li>{{ issue }}</li>{% endfor %}</ul>{% endif %}
+      <p>Quality notes: {{ ai.result.quality_notes }}</p>
+    {% elif ai.error %}<p>{{ ai.error }}</p>{% endif %}
+  {% else %}<p>No AI review for this submission.</p>{% endif %}
+
+  <h2>Test cases (hidden details are shown to staff only)</h2>
+  <table>
+    <thead><tr><th>#</th><th>Case</th><th>Visibility</th><th>Verdict</th><th>CPU ms</th><th>Memory KB</th><th>Input</th><th>Expected</th><th>Output</th><th>Errors</th></tr></thead>
+    <tbody>
+    {% for r in results %}
+      <tr><td>{{ r.position|add:1 }}</td><td>{% if r.is_custom %}custom{% else %}{{ r.test_case.name|default:"(deleted)" }}{% endif %}</td><td>{{ r.visibility }}</td><td>{{ r.get_verdict_display|default:"Ran" }}</td><td>{{ r.time_ms }}</td><td>{{ r.memory_kb }}</td>
+        <td><pre>{{ r.test_case.input_text|truncatechars:500 }}</pre></td><td><pre>{{ r.test_case.expected_output|truncatechars:500 }}</pre></td>
+        <td><pre>{{ r.stdout_excerpt|truncatechars:500 }}</pre></td><td><pre>{{ r.stderr_excerpt|truncatechars:500 }}</pre></td></tr>
+    {% empty %}<tr><td colspan="10">No case results.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Rejudge</h2>
+  <form method="post" action="{% url 'submissions:rejudge' submission.pk %}">{% csrf_token %}<button type="submit">Rejudge this submission</button></form>
+
+  <h2>Override marks and feedback</h2>
+  <form method="post" action="{% url 'submissions:override' submission.pk %}">
+    {% csrf_token %}
+    <label>Score (0 to {{ submission.problem.marks }}; blank removes the override) <input name="score" value="{{ submission.override_score|default_if_none:'' }}"></label><br>
+    <label>Feedback for the student<br><textarea name="feedback" rows="4" cols="70" maxlength="5000">{{ submission.feedback }}</textarea></label><br>
+    <button type="submit">Save</button>
+  </form>
+</main>
+</body>
+</html>

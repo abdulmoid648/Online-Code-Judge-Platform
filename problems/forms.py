@@ -44,6 +44,8 @@ class ProblemForm(forms.ModelForm):
             "comparison_mode",
             "float_tolerance",
             "score_public_cases",
+            "ai_weight_percent",
+            "marking_notes",
         )
         widgets = {
             "statement": forms.Textarea(attrs={"rows": 10}),

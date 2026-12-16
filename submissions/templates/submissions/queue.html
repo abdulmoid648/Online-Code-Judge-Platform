@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submission queue</title><meta http-equiv="refresh" content="10"></head>
+<body>
+<main>
+  <h1>Submission queue</h1>
+  <p>Refreshes every 10 seconds.</p>
+  <table>
+    <tr><th>Queued</th><td>{{ counts.queued }}</td></tr>
+    <tr><th>Running</th><td>{{ counts.running }}</td></tr>
+    <tr><th>Finished</th><td>{{ counts.finished }}</td></tr>
+    <tr><th>Oldest queued job</th><td>{% if oldest_age %}{{ oldest_age }}{% else %}none waiting{% endif %}</td></tr>
+    <tr><th>Workers</th><td>{% for name in workers %}{{ name }} {% empty %}<strong>No worker responding</strong>{% endfor %}</td></tr>
+    <tr><th>Sandbox runner</th><td>{% if runner_ok %}Healthy{% else %}<strong>Unavailable</strong>{% endif %}</td></tr>
+  </table>
+  <h2>Recent internal errors</h2>
+  <ul>{% for s in recent_failures %}<li>#{{ s.pk }} {{ s.problem.title }} ({{ s.student.email }}), {{ s.created_at }}</li>{% empty %}<li>None.</li>{% endfor %}</ul>
+  <p><a href="{% url 'accounts:admin_portal' %}">Administration</a></p>
+</main>
+</body>
+</html>

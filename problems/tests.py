@@ -117,6 +117,8 @@ class ProblemAuthoringTests(ProblemTestMixin, TestCase):
             "comparison_mode": Problem.ComparisonMode.TOKENS,
             "float_tolerance": "0.00000100",
             "score_public_cases": "on",
+            "ai_weight_percent": 20,
+            "marking_notes": "",
         }
         data.update(overrides)
         return data

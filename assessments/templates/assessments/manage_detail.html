@@ -12,7 +12,7 @@
      Scoring: {{ assessment.get_scoring_mode_display }}, {{ assessment.get_score_policy_display|lower }} |
      Joining: {% if assessment.open_to_code %}assigned students or anyone with the code{% else %}assigned students only{% endif %}</p>
   {% if assessment.description %}<p>{{ assessment.description|linebreaksbr }}</p>{% endif %}
-  <p><a href="{% url 'assessments:manage_edit' assessment.pk %}">Edit test</a> | <a href="{% url 'assessments:manage_list' %}">All tests</a></p>
+  <p><a href="{% url 'assessments:manage_edit' assessment.pk %}">Edit test</a> | <a href="{% url 'submissions:assessment_list' assessment.pk %}">Submissions</a> | <a href="{% url 'submissions:results' assessment.pk %}">Results and release</a> | <a href="{% url 'assessments:manage_list' %}">All tests</a></p>
 
   <h2>Problems</h2>
   <ol>{% for problem in problems %}<li><a href="{% url 'problems:detail' problem.pk %}">{{ problem.title }}</a> ({{ problem.marks }} marks{% if problem.status != "published" %}, now {{ problem.get_status_display|lower }}{% endif %})</li>{% empty %}<li>No problems selected.</li>{% endfor %}</ol>

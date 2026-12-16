@@ -72,6 +72,11 @@ class Problem(models.Model):
         validators=[MinValueValidator(Decimal(0)), MaxValueValidator(MAX_FLOAT_TOLERANCE)],
     )
     score_public_cases = models.BooleanField(default=False)
+    ai_weight_percent = models.PositiveIntegerField(
+        default=0, validators=[MaxValueValidator(100)],
+        help_text="Share of the marks decided by the AI judge (0-100). The rest comes from the test cases.",
+    )
+    marking_notes = models.TextField(blank=True, max_length=5000, help_text="Guidance for the AI judge.")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

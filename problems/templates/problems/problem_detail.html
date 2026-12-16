@@ -38,6 +38,25 @@
     </tbody>
   </table>
   {% else %}<p>No cases yet.</p>{% endif %}
+  <h2>AI test case assistant</h2>
+  <p>The AI proposes inputs only. Expected outputs come from running your reference solution in the sandbox, and nothing is added until you approve it.</p>
+  <form method="post" action="{% url 'aijudge:suggest' problem.pk %}">{% csrf_token %}<button type="submit">Suggest test inputs</button></form>
+  {% if suggestions %}
+  <table>
+    <thead><tr><th>Input</th><th>Expected output (from reference)</th><th>Why</th><th>Decision</th></tr></thead>
+    <tbody>
+    {% for s in suggestions %}
+      <tr><td><pre>{{ s.input_text|truncatechars:1000 }}</pre></td><td><pre>{{ s.expected_output|truncatechars:1000 }}</pre></td><td>{{ s.reason }}</td>
+        <td>{% if s.status == "pending" %}
+          <form method="post" action="{% url 'aijudge:decide' problem.pk s.pk %}">{% csrf_token %}
+            <select name="visibility"><option value="hidden">Hidden</option><option value="public">Public</option></select>
+            <button type="submit" name="action" value="approve">Approve</button>
+            <button type="submit" name="action" value="reject">Reject</button>
+          </form>{% else %}{{ s.get_status_display }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
   <h2>Publishing</h2>
   <p>Publishing requires a reference solution, at least 2 public and 8 hidden cases, and a sandbox run of the reference solution that passes every case within the limits. Any later change to the problem or its cases returns it to draft.</p>
   {% if validation %}

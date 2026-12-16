@@ -1,69 +1,88 @@
 # Online Code Judge Platform
 
-Phase 0-1 foundation for the Django online code judge.
+**Group members**
 
-## Run the complete development stack
+| Name | Roll number | GitHub |
+|---|---|---|
+| Abdul Moied Farooq | [ROLL-NO] | abdulmoid648 |
+| Ali Ateeq | [ROLL-NO] | aliateeq70 |
 
-Prerequisite: Docker Desktop with Compose. On the first run, create the local environment file from the example, then start the stack:
+An online judge for timed programming tests. Teachers write problems with public examples and hidden test cases, check a reference solution in the sandbox before publishing, and run timed tests. Students join a test with an access code, solve problems in a split editor view, and get verdicts from an execution engine that runs every program in a fresh, locked-down Docker container. An optional AI judge reviews each submission (quality, complexity, hard-coding) and contributes a teacher-weighted share of the score.
+
+**Supported languages:** Python 3.12, C++17 (g++), JavaScript (Node.js).
+
+## Quick start (only Docker is needed)
 
 ```powershell
-Copy-Item .env.example .env
+git clone https://github.com/abdulmoid648/Online-Code-Judge-Platform.git
+cd Online-Code-Judge-Platform
+Copy-Item .env.example .env          # macOS/Linux: cp .env.example .env
 docker compose up --build
 ```
 
-The command builds the app, applies migrations, and starts Django, PostgreSQL, Redis, Celery, and Mailpit. Health endpoint: http://localhost:8000/health/ . It reports database, Redis queue, Celery worker, and Mailpit SMTP connectivity, returning HTTP 503 if a dependency is unavailable. Mailpit: http://localhost:8025/ .
+This starts the web app (http://localhost:8000), PostgreSQL, Redis, the Celery judge worker (with its one-minute scheduler), the sandbox runner, and Mailpit (http://localhost:8025). Wait until `docker compose ps` shows every service healthy.
 
-`.env` contains local demo values and is ignored by Git. The included values are unsafe for deployment. Change secrets and set `DEBUG=False` before any shared deployment. No host Python/PostgreSQL installation is needed.
+| Task | Command |
+|---|---|
+| Start | `docker compose up --build` (add `-d` to run in the background) |
+| Migrate | `docker compose exec web python manage.py migrate` (also runs automatically on start) |
+| Seed demo data | `docker compose exec web python manage.py seed` (safe to run again; nothing is duplicated) |
+| Run all tests | `docker compose exec web python manage.py test` |
+| Health | http://localhost:8000/health/ (database, queue, worker, runner, mail) |
+| Stop | `docker compose down` (keeps data; `down -v` deletes the database volume) |
 
-Migrations run automatically when the web container starts. To run them explicitly from the container, use `docker compose run --rm web python manage.py migrate --noinput`.
+## Demo accounts (created by the seed)
 
-Stop with Ctrl+C. `docker compose down` preserves database data; `docker compose down -v` deletes the local database volume.
+Passwords come from `.env.example` and are demo-only values for a local stack.
 
-## Current scope
+| Role | Email | Password (`.env.example` key) |
+|---|---|---|
+| Admin | `admin@judge.local` | `Demo-Admin-Pass-2026` (`DEMO_ADMIN_PASSWORD`) |
+| Judges | `judge1@judge.local`, `judge2@judge.local` | `Demo-Judge-Pass-2026` (`DEMO_TEACHER_PASSWORD`) |
+| Students | `student01@judge.local` ... `student10@judge.local` | `Demo-Student-Pass-2026` (`DEMO_STUDENT_PASSWORD`) |
 
-Phase 2 adds email-based student registration, email verification, password reset, role-protected account areas, administrator account management, CSV student invitations, and audit events for account/authentication actions. Phase 3 adds a teacher-owned problem bank, problem drafts, public/hidden case authoring, case import/export, and output-comparison settings. Problem publication stays disabled until the Phase 5 sandbox runner can validate reference solutions. Timed tests and student solving are later phases.
+The seed also creates 10 published problems (each with 2 public and 8 hidden cases, starter code in all three languages, and a reference solution validated in the sandbox), the **Demo Test** (access code `DEMO2026`, open for 30 days, all students assigned), and sample submissions (accepted, wrong answer, compilation error, time limit, and a hard-coded solution).
 
-## Accounts and roles
+## Where things are
 
-- Student registration: `http://localhost:8000/accounts/register/`
-- Normal sign-in: `http://localhost:8000/accounts/login/`
-- Separate administrator sign-in: `http://localhost:8000/admin/login/`
-- Mailpit inbox for verification, invitation, and reset messages: `http://localhost:8025/`
+- Sign in: http://localhost:8000/accounts/login/ . Separate admin sign-in: http://localhost:8000/admin/login/ .
+- **Admin:** `/accounts/admin/` - manage accounts (create, edit, deactivate, delete), CSV invitations, audit log, **submission queue status** (`/submissions/queue/`).
+- **Teacher:** `/accounts/teacher/` - problem bank (`/problems/`): problems, public/hidden cases, import/export, AI test-case assistant, *Validate and publish* (runs the reference solution in the sandbox). Tests (`/tests/manage/`): create a test (problems, window, duration, access code, password, assigned students), view all submissions, rejudge, override marks with feedback, release results (emails students).
+- **Student:** `/tests/` - join with an access code, split solve view (statement and examples left, editor right), language selector with starter code, countdown, autosave, Run (public examples and custom input), Submit (all cases), live status, history, and released results.
 
-Create the initial administrator after the stack starts:
+## How judging works
+
+1. Run/Submit creates a submission and queues a Celery task.
+2. The worker sends the code and each test's input (never the expected output) to the **runner** service over the internal network.
+3. The runner is the only service with the Docker socket. For each compile and each test it starts a fresh container with: no network, user 65534 (non-root), read-only root filesystem, a 64 MB `/tmp`, memory and swap limit, 64 processes, 1 CPU, all capabilities dropped, `no-new-privileges`, a CPU-time and wall-clock limit, and a 1 MiB output cap. Code and input arrive on stdin; hidden input is never written to a file.
+4. The worker compares output (exact, trimmed, token, or float tolerance) and assigns one of: Accepted, Wrong Answer, Compilation Error, Runtime Error, Time Limit Exceeded, Memory Limit Exceeded, Output Limit Exceeded, Internal Error.
+5. Scoring: partial (points of passed hidden cases) or all-or-nothing, then `final = marks x ((1 - w) x tests + w x AI score)` with the AI weight `w` set per problem by the teacher. If the AI is unavailable, the score uses the tests only and the submission is flagged for review.
+6. When time runs out, the latest saved draft of each problem is submitted automatically by the worker, even if the browser is closed.
+
+Students only ever receive submission data through `submissions/serializers.py`; hidden cases show their verdict and nothing else.
+
+## AI judge (optional local LLM)
+
+The AI judge uses any OpenAI-compatible endpoint. To run it locally with Ollama:
 
 ```powershell
-docker compose exec web python manage.py createsuperuser
+# in .env set AI_ENABLED=True
+docker compose --profile ai up -d
+docker compose exec ollama ollama pull qwen2.5-coder:1.5b
 ```
 
-The command asks for an email and password; the superuser is created with the Admin role and verified email. From the admin portal, administrators can create Teacher/Judge and Student accounts and deactivate or delete them. CSV student imports use columns `email,first_name,last_name` and send each student an invitation link to set a password.
+Prompt templates are versioned in `aijudge/prompts/` (`judge_v1.md`, `judge_v2.md`, `judge_v3.md`; choose with `AI_JUDGE_PROMPT_VERSION`). The AI receives only the statement, constraints, marking notes, the code (emails removed) and an execution summary; it never receives hidden test data or the student's identity. Replies are schema-validated with up to two retries. With `AI_ENABLED=False` (the default) every submission is still judged and scored on its test cases.
 
-## Problem bank (Phase 3)
+## Configuration
 
-Teachers open `/accounts/teacher/` and select **Open problem bank** (`/problems/`). Administrators reach it from the admin portal. From there they can:
+Every setting is listed in `.env.example`. `.env` is ignored by Git. Change `SECRET_KEY`, `RUNNER_TOKEN` and the demo passwords, and set `DEBUG=False`, before any shared deployment.
 
-- create, edit, archive, and restore problems;
-- filter the bank by title, status, difficulty, or tag;
-- add public examples and hidden cases one at a time, or import them in bulk;
-- export cases.
+## Tests
 
-Teachers see only their own problems. Administrators see all of them. Students have no access to these routes.
+`docker compose exec web python manage.py test` runs everything: comparison modes, verdict mapping, scoring, permissions, hidden-data leaks, AI response validation with a mocked LLM, the publish gate and engine checks against the real runner (Python, C++, JavaScript), deadline auto-submit, and the end-to-end journey. The latest saved output is in `docs/test-output/`.
 
-- **Case import:** UTF-8 CSV (`name,input,expected_output,visibility,points`), JSON (`{"cases": [{"name": ..., "input": ..., "expected_output": ..., "visibility": "public"|"hidden", "points": 1}]}`), or a ZIP containing exactly one `cases.csv` or `cases.json`. Limits: 2 MB, 1,000 rows per file, and 1,000 cases per problem. A file with any invalid row imports nothing.
-- **Case export:** CSV, JSON, or ZIP. Exports contain hidden data and are audited.
-- **Comparison modes:** exact, ignore trailing whitespace (the default, applied per line), token-by-token, and floating-point with an absolute tolerance. See `docs/phase-3-design.md` for the exact rules.
+## Documentation
 
-**Publishing is blocked until Phase 5.** A problem can be published only when all of these hold:
-
-- it is a draft;
-- it has a reference solution;
-- it has at least 2 public and 8 hidden cases;
-- the sandbox runner has run the reference solution on every case and every case passed within the limits.
-
-The runner does not exist yet, so every publish attempt is refused with an explanation. Student solve pages are Phase 4.
-
-The application uses a custom email-based user model. Do not change `AUTH_USER_MODEL` after production data has been created without a reviewed data migration.
-
-## Continuous integration
-
-GitHub Actions runs Ruff linting, Django configuration checks, Compose validation, image builds, a Compose stack startup/health smoke check, Django tests, and a PostgreSQL volume persistence check. It creates a temporary `.env` from `.env.example`; never commit the local `.env` file.
+- `docs/requirements-traceability.md` - requirement-by-requirement status and evidence.
+- `docs/AI_USAGE_LOG.md` - AI usage log.
+- `docs/phase-3-design.md` - problem authoring and comparison rules.

@@ -35,6 +35,12 @@ services:
       RUNNER_SANDBOX_IMAGE: ocjp-runner:local
       RUNNER_MAX_PARALLEL: ${RUNNER_MAX_PARALLEL:-4}
     volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+  ollama:
+    # Optional local LLM for the AI judge: docker compose --profile ai up
+    # then: docker compose exec ollama ollama pull qwen2.5-coder:1.5b
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    volumes: ["ollama_data:/root/.ollama"]
   db:
     image: postgres:17-alpine
     environment:
@@ -59,4 +65,5 @@ services:
     ports: ["8025:8025"]
 volumes:
   postgres_data:
+  ollama_data:
 
