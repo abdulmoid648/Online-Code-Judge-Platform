@@ -24,6 +24,8 @@ def parse_inputs(raw):
         return []
     parsed = []
     for item in items[:MAX_SUGGESTIONS]:
+        if isinstance(item, str):  # small models often return bare strings instead of objects
+            item = {"input": item}
         if isinstance(item, dict) and isinstance(item.get("input"), str) and item["input"].strip():
             text = item["input"].replace("\r\n", "\n")
             if len(text) <= MAX_CASE_TEXT_CHARS:

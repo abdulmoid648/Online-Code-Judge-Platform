@@ -50,7 +50,8 @@ class ValidationTests(SimpleTestCase):
 
     def test_assistant_parses_inputs_only(self):
         parsed = parse_inputs(json.dumps({"inputs": [{"input": "1 2", "reason": "small"}, {"oops": 1}, "x"]}))
-        self.assertEqual(parsed, [("1 2\n", "small")])
+        self.assertEqual(parsed, [("1 2\n", "small"), ("x\n", "")])
+        self.assertEqual(parse_inputs(json.dumps({"inputs": ["10", " "]})), [("10\n", "")])
         self.assertEqual(parse_inputs("garbage"), [])
 
 
