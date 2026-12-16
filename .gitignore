@@ -3,3 +3,8 @@ __pycache__/
 *.py[cod]
 *.sqlite3
 staticfiles/
+
+# Course material and submission artifacts: never commit
+Assignment_2.pdf
+*.pdf
+*.docx

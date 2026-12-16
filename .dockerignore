@@ -6,3 +6,7 @@ __pycache__/
 *.py[cod]
 *.sqlite3
 staticfiles/
+Assignment_2.pdf
+*.pdf
+*.docx
+docs/test-output/
