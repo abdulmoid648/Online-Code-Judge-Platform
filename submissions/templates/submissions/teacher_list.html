@@ -1,10 +1,11 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submissions - {{ assessment.title }}</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submissions - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
 <body>
+{% include "partials/topbar.html" %}
 <main>
   <h1>Submissions: {{ assessment.title }}</h1>
-  {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
   <p><a href="{% url 'assessments:manage_detail' assessment.pk %}">Test</a> | <a href="{% url 'submissions:results' assessment.pk %}">Results and release</a></p>
   <form method="get">
     <label>Problem <select name="problem"><option value="">All</option>{% for problem in problems %}<option value="{{ problem.pk }}"{% if filters.problem == problem.pk|stringformat:"s" %} selected{% endif %}>{{ problem.title }}</option>{% endfor %}</select></label>

@@ -1,11 +1,12 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submission {{ submission.pk }}</title>
-<style>pre { background:#f5f5f5; padding:.5rem; white-space:pre-wrap; word-break:break-word; max-height:20rem; overflow:auto; } td, th { border:1px solid #ddd; padding:.25rem .5rem; vertical-align:top; } table { border-collapse:collapse; }</style></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submission {{ submission.pk }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">
+</head>
 <body>
+{% include "partials/topbar.html" %}
 <main>
   <h1>Submission {{ submission.pk }}</h1>
-  {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
   <p><a href="{% url 'submissions:assessment_list' assessment.pk %}">All submissions</a></p>
   <p>Student: {{ submission.student.email }} | Problem: {{ submission.problem.title }} ({{ submission.problem.marks }} marks) | Language: {{ submission.language }}{% if submission.is_auto %} | Auto-submitted at the deadline{% endif %}</p>
   <p>Status: {{ submission.get_status_display }} | Verdict: <strong>{{ submission.get_verdict_display|default:"-" }}</strong> | Passed {{ submission.passed_count }}/{{ submission.total_count }} | Max CPU {{ submission.max_time_ms }} ms | Max memory {{ submission.max_memory_kb }} KB</p>

@@ -1,7 +1,8 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Account</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Account</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
 <body>
+{% include "partials/topbar.html" %}
 <main>
   <h1>Account</h1>
   <p>Signed in as {{ user.email }} ({{ user.get_role_display }}).</p>

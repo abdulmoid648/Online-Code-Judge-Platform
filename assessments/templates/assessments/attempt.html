@@ -1,10 +1,11 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ assessment.title }}</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
 <body>
+{% include "partials/topbar.html" %}
 <main>
   <h1>{{ assessment.title }}</h1>
-  {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
   {% if active %}
     <p>Time left: <strong id="countdown" data-seconds="{{ attempt.seconds_left }}">{{ attempt.seconds_left }} s</strong> (deadline {{ attempt.deadline }}). When time runs out your latest saved code is submitted automatically, even if this page is closed.</p>
   {% else %}

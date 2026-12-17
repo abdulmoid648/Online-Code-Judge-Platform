@@ -1,7 +1,8 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submission queue</title><meta http-equiv="refresh" content="10"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submission queue</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"><meta http-equiv="refresh" content="10"></head>
 <body>
+{% include "partials/topbar.html" %}
 <main>
   <h1>Submission queue</h1>
   <p>Refreshes every 10 seconds.</p>

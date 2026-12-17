@@ -1,10 +1,11 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ assessment.title }}</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
 <body>
+{% include "partials/topbar.html" %}
 <main>
   <h1>{{ assessment.title }}</h1>
-  {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
   <p>Access code: <code>{{ assessment.access_code }}</code>{% if assessment.has_password %} (password protected){% endif %}</p>
   <p>Window: {{ assessment.starts_at }} to {{ assessment.ends_at }} | Duration: {{ assessment.duration_minutes }} minutes |
      {% if now < assessment.starts_at %}Scheduled{% elif now < assessment.ends_at %}Open{% else %}Closed{% endif %}</p>

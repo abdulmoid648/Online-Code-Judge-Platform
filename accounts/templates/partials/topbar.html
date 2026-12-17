@@ -1,0 +1,25 @@
+<header class="topbar">
+  <a class="brand" href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'accounts:login' %}{% endif %}">Code<span>Judge</span></a>
+  {% if user.is_authenticated %}
+  <nav>
+    {% if user.role == "admin" %}
+      <a href="{% url 'accounts:admin_portal' %}">Administration</a>
+      <a href="{% url 'submissions:queue' %}">Queue</a>
+      <a href="{% url 'problems:list' %}">Problems</a>
+      <a href="{% url 'assessments:manage_list' %}">Tests</a>
+    {% elif user.role == "teacher" %}
+      <a href="{% url 'problems:list' %}">Problems</a>
+      <a href="{% url 'assessments:manage_list' %}">Tests</a>
+    {% else %}
+      <a href="{% url 'assessments:student_home' %}">My tests</a>
+    {% endif %}
+    <a href="{% url 'accounts:dashboard' %}">Account</a>
+  </nav>
+  <span class="spacer"></span>
+  <span class="who">{{ user.email }} · {{ user.get_role_display }}</span>
+  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
+  {% else %}
+  <span class="spacer"></span>
+  <nav><a href="{% url 'accounts:login' %}">Sign in</a><a href="{% url 'accounts:register' %}">Register</a></nav>
+  {% endif %}
+</header>
