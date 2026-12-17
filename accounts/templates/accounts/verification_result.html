@@ -1,7 +1,8 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Account verification</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Account verification</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
 <body>
+{% include "partials/topbar.html" %}
 <main>
   {% if verified %}
     <h1>Email verified</h1><p>You can now <a href="{% url 'accounts:login' %}">sign in</a>.</p>

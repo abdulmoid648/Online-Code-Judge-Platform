@@ -2,22 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ problem.title }} - {{ assessment.title }}</title>
+<title>{{ problem.title }} - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">
 <link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.css' %}">
 <style>
-  body { margin: 0; font-family: system-ui, sans-serif; }
-  header { display: flex; gap: 1rem; align-items: center; padding: .5rem 1rem; border-bottom: 1px solid #ccc; flex-wrap: wrap; }
+  body { margin: 0; }
+  header { display: flex; gap: 1rem; align-items: center; padding: .6rem 1.25rem; background: #111827; color: #e5e7eb; flex-wrap: wrap; }
+  header a { color: #c7d2fe; text-decoration: none; padding: .2rem .55rem; border-radius: 6px; }
+  header a:hover, header a[aria-current] { background: rgba(255,255,255,.12); color: #fff; }
+  .pane.left { background: #fff; } .pane.right { background: #f4f6fb; }
   header .spacer { flex: 1; }
   #countdown { font-variant-numeric: tabular-nums; font-weight: bold; }
-  #countdown.low { color: #b00020; }
+  #countdown.low { color: #fca5a5; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: calc(100vh - 3.2rem); }
   .pane { overflow: auto; padding: 1rem; }
   .left { border-right: 1px solid #ccc; }
   .right { display: flex; flex-direction: column; gap: .5rem; }
-  .CodeMirror, #code { height: 45vh; border: 1px solid #ccc; font-size: 14px; }
+  .right > * { flex-shrink: 0; }
+  .CodeMirror, #code { height: 45vh; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
   #code { width: 100%; font-family: monospace; }
   pre { background: #f5f5f5; padding: .5rem; white-space: pre-wrap; word-break: break-word; }
-  table { border-collapse: collapse; } td, th { border: 1px solid #ddd; padding: .25rem .5rem; text-align: left; }
   .AC { color: #116611; } .WA, .RE, .CE, .TLE, .MLE, .OLE, .IE { color: #b00020; }
   @media (max-width: 800px) { .split { grid-template-columns: 1fr; height: auto; } .left { border-right: 0; } }
 </style>

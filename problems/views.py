@@ -118,6 +118,7 @@ def problem_detail(request, pk):
             "public_count": sum(case.visibility == TestCase.Visibility.PUBLIC for case in test_cases),
             "hidden_count": sum(case.visibility == TestCase.Visibility.HIDDEN for case in test_cases),
             "validation": problem.validations.first(),
+            "suggestions": problem.suggestions.filter(status__in=["pending", "failed"])[:20],
         },
     )
 

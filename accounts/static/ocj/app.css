@@ -1,0 +1,123 @@
+/* Shared look for every page of the Online Code Judge. */
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --primary: #4f46e5;
+  --primary-dark: #4338ca;
+  --nav: #111827;
+  --ok: #15803d;
+  --ok-bg: #dcfce7;
+  --bad: #b91c1c;
+  --bad-bg: #fee2e2;
+  --warn-bg: #fef3c7;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 12px rgba(16, 24, 40, .06);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Top navigation bar */
+.topbar {
+  display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;
+  background: var(--nav); color: #e5e7eb; padding: .7rem 1.5rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
+}
+.topbar .brand { color: #fff; font-weight: 700; font-size: 1.1rem; text-decoration: none; letter-spacing: .2px; }
+.topbar .brand span { color: #a5b4fc; }
+.topbar nav { display: flex; gap: .25rem; flex-wrap: wrap; }
+.topbar nav a { color: #d1d5db; text-decoration: none; padding: .35rem .7rem; border-radius: 6px; }
+.topbar nav a:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.topbar .spacer { flex: 1; }
+.topbar .who { color: #9ca3af; font-size: .9rem; }
+.topbar form { margin: 0; }
+.topbar button { background: transparent; border: 1px solid #4b5563; color: #e5e7eb; padding: .3rem .8rem; }
+.topbar button:hover { background: rgba(255, 255, 255, .1); }
+
+/* Page container */
+main {
+  max-width: 1150px; margin: 1.75rem auto; padding: 1.75rem 2rem;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+@media (max-width: 700px) { main { margin: 0; border-radius: 0; padding: 1.25rem; } }
+
+h1 { font-size: 1.7rem; margin: 0 0 1rem; line-height: 1.25; }
+h2 { font-size: 1.25rem; margin: 2rem 0 .75rem; padding-bottom: .35rem; border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; }
+
+a { color: var(--primary); }
+a:hover { color: var(--primary-dark); }
+
+/* Flash messages */
+main ul.messages { list-style: none; padding: 0; }
+.messages li {
+  background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; padding: .6rem .9rem; border-radius: 8px; margin-bottom: .5rem;
+}
+
+/* Tables */
+table {
+  border-collapse: separate; border-spacing: 0; width: 100%; margin: .75rem 0 1.25rem;
+  border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; font-size: .93rem;
+}
+th, td { padding: .6rem .8rem; text-align: left; vertical-align: top; border: 0; border-bottom: 1px solid var(--border); }
+th { background: #f9fafb; color: #374151; font-weight: 600; font-size: .85rem; text-transform: uppercase; letter-spacing: .3px; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td, tr:hover > td { background: #fafbff; }
+td pre { margin: 0; max-height: 12rem; }
+
+/* Code and preformatted text */
+pre, code { font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace; }
+pre {
+  background: #f6f8fa; color: #111827; border: 1px solid var(--border); padding: .8rem 1rem; border-radius: 8px;
+  white-space: pre-wrap; word-break: break-word; overflow: auto; font-size: .88rem;
+}
+code { background: #eef2ff; color: #3730a3; padding: .1rem .35rem; border-radius: 4px; font-size: .9em; }
+pre code { background: none; color: inherit; padding: 0; }
+
+/* Forms */
+form p { margin: 0 0 1rem; }
+form p > label, form .field > label { display: block; font-weight: 600; margin-bottom: .3rem; font-size: .92rem; }
+input[type=text], input[type=email], input[type=password], input[type=number], input[type=url],
+input[type=datetime-local], input[type=date], input[type=search], input:not([type]), select, textarea {
+  font: inherit; color: var(--text); background: #fff;
+  border: 1px solid #d1d5db; border-radius: 8px; padding: .5rem .7rem; max-width: 100%;
+  transition: border-color .15s, box-shadow .15s;
+}
+form p > input:not([type=checkbox]):not([type=radio]), form p > select, form p > textarea { width: 100%; max-width: 40rem; }
+textarea { min-height: 6rem; font-family: Consolas, "Cascadia Code", monospace; font-size: .9rem; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, .15); }
+.helptext, form p .helptext { display: block; color: var(--muted); font-size: .83rem; margin-top: .25rem; }
+.errorlist { list-style: none; padding: .5rem .8rem; margin: 0 0 .5rem; background: var(--bad-bg); color: var(--bad); border-radius: 8px; font-size: .9rem; }
+
+/* Buttons */
+button, input[type=submit] {
+  font: inherit; font-weight: 600; cursor: pointer;
+  background: var(--primary); color: #fff; border: 1px solid var(--primary);
+  padding: .5rem 1.1rem; border-radius: 8px; transition: background .15s, transform .05s;
+}
+button:hover, input[type=submit]:hover { background: var(--primary-dark); }
+button:active { transform: translateY(1px); }
+button:disabled { background: #c7d2fe; border-color: #c7d2fe; cursor: not-allowed; }
+td button, td input[type=submit] { padding: .25rem .65rem; font-size: .85rem; background: #fff; color: var(--bad); border-color: #fca5a5; }
+td button:hover { background: var(--bad-bg); }
+form { margin: .25rem 0; }
+td form, li form { display: inline; }
+
+/* Lists and details */
+main ul, main ol { padding-left: 1.3rem; }
+main li { margin: .3rem 0; }
+details { margin: .5rem 0; border: 1px solid var(--border); border-radius: 8px; padding: .5rem .8rem; background: #fafafa; }
+details summary { cursor: pointer; font-weight: 600; }
+
+/* Verdict colours (used by the solve view and result tables) */
+.AC { color: var(--ok); font-weight: 600; }
+.WA, .RE, .CE, .TLE, .MLE, .OLE, .IE { color: var(--bad); font-weight: 600; }
