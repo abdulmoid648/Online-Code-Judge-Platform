@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -19,6 +20,10 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "accounts.apps.AccountsConfig",
     "problems.apps.ProblemsConfig",
+    "judge.apps.JudgeConfig",
+    "assessments.apps.AssessmentsConfig",
+    "submissions.apps.SubmissionsConfig",
+    "aijudge.apps.AijudgeConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -57,7 +62,36 @@ DATABASES = {
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 STATIC_URL = "static/"
+TESTING = len(sys.argv) > 1 and sys.argv[1] == "test"
+
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://redis:6379/0")
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+# Tests run tasks inline so they need no worker; the running stack always uses the queue.
+CELERY_TASK_ALWAYS_EAGER = TESTING
+CELERY_TASK_EAGER_PROPAGATES = TESTING
+
+# Sandbox runner: the only service that executes code. Empty URL means publishing fails closed.
+RUNNER_URL = os.getenv("RUNNER_URL", "")
+RUNNER_TOKEN = os.getenv("RUNNER_TOKEN", "")
+RUNNER_TIMEOUT_S = int(os.getenv("RUNNER_TIMEOUT_S", "300"))
+
+RUNS_PER_MINUTE = int(os.getenv("RUNS_PER_MINUTE", "10"))
+
+# AI judge: any OpenAI-compatible endpoint. The default is the optional Ollama service
+# (docker compose --profile ai up). With AI_ENABLED=False submissions are scored on tests only.
+AI_ENABLED = os.getenv("AI_ENABLED", "False").lower() == "true" and not TESTING
+AI_BASE_URL = os.getenv("AI_BASE_URL", "http://ollama:11434/v1")
+AI_MODEL = os.getenv("AI_MODEL", "qwen2.5-coder:1.5b")
+AI_API_KEY = os.getenv("AI_API_KEY", "")
+AI_TIMEOUT_S = int(os.getenv("AI_TIMEOUT_S", "60"))
+AI_JUDGE_PROMPT_VERSION = os.getenv("AI_JUDGE_PROMPT_VERSION", "v3")
+CELERY_BEAT_SCHEDULE = {
+    # Deadline auto-submit backstop: finalizes expired attempts even when no browser is open.
+    "sweep-expired-attempts": {"task": "submissions.tasks.sweep_expired_attempts", "schedule": 60.0},
+    "requeue-stuck-submissions": {"task": "submissions.tasks.requeue_stuck_submissions", "schedule": 300.0},
+}
 EMAIL_HOST = os.getenv("EMAIL_HOST", "mailpit")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "1025"))
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@judge.local")

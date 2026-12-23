@@ -1,0 +1,232 @@
+"""Teacher review (submissions, rejudge, override, results release) and the admin queue page."""
+
+from decimal import Decimal, InvalidOperation
+
+from django.contrib import messages
+from django.db import transaction
+from django.db.models import Count, Min
+from django.http import HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
+
+from accounts.audit import record_event
+from accounts.views import admin_required, role_required
+from assessments.models import Assessment
+from config.celery import app as celery_app
+from judge.runner_client import HttpRunner
+from judge.verdicts import Verdict
+from submissions.emails import send_results_released
+from submissions.models import Submission
+from submissions.scoring import pick_counted
+from submissions.tasks import enqueue_judging
+
+teacher_or_admin = role_required("teacher", "admin")
+
+
+def _owned(request, pk):
+    assessment = get_object_or_404(Assessment, pk=pk)
+    if request.user.role != "admin" and assessment.owner_id != request.user.pk:
+        return None
+    return assessment
+
+
+def _forbidden():
+    return HttpResponseForbidden("You do not have permission to access this test.")
+
+
+@teacher_or_admin
+@require_GET
+@never_cache
+def assessment_submissions(request, pk):
+    assessment = _owned(request, pk)
+    if assessment is None:
+        return _forbidden()
+    submissions = (Submission.objects.filter(attempt__assessment=assessment, kind=Submission.Kind.SUBMIT)
+                   .select_related("student", "problem"))
+    filters = {key: request.GET.get(key, "").strip()[:200] for key in ("problem", "student", "verdict", "review")}
+    if filters["problem"].isdigit():
+        submissions = submissions.filter(problem_id=int(filters["problem"]))
+    if filters["student"]:
+        submissions = submissions.filter(student__email__icontains=filters["student"])
+    if filters["verdict"] in Verdict.values:
+        submissions = submissions.filter(verdict=filters["verdict"])
+    if filters["review"] == "1":
+        submissions = submissions.filter(needs_review=True)
+    return render(request, "submissions/teacher_list.html", {
+        "assessment": assessment, "submissions": submissions[:500], "filters": filters,
+        "problems": assessment.ordered_problems(), "verdicts": Verdict.choices,
+    })
+
+
+def _owned_submission(request, submission_id):
+    submission = get_object_or_404(
+        Submission.objects.select_related("student", "problem", "attempt__assessment"), pk=submission_id
+    )
+    assessment = submission.attempt.assessment
+    if request.user.role != "admin" and assessment.owner_id != request.user.pk:
+        return None
+    return submission
+
+
+@teacher_or_admin
+@require_GET
+@never_cache
+def submission_detail(request, submission_id):
+    submission = _owned_submission(request, submission_id)
+    if submission is None:
+        return _forbidden()
+    results = submission.case_results.select_related("test_case")
+    return render(request, "submissions/teacher_detail.html", {
+        "submission": submission, "assessment": submission.attempt.assessment, "results": results,
+        "ai": getattr(submission, "ai_review", None),
+    })
+
+
+def _rejudge(submission):
+    """Start a new judging generation; any result from an older run is ignored."""
+    with transaction.atomic():
+        locked = Submission.objects.select_for_update().get(pk=submission.pk)
+        locked.judge_generation += 1
+        locked.status = Submission.Status.QUEUED
+        locked.save(update_fields=["judge_generation", "status"])
+        enqueue_judging(locked)
+
+
+@teacher_or_admin
+@require_POST
+def rejudge(request, submission_id):
+    submission = _owned_submission(request, submission_id)
+    if submission is None:
+        return _forbidden()
+    _rejudge(submission)
+    record_event("submission_rejudged", actor=request.user, target=submission)
+    messages.success(request, "Rejudge queued.")
+    return redirect("submissions:detail", submission_id=submission.pk)
+
+
+@teacher_or_admin
+@require_POST
+def rejudge_problem(request, pk, problem_id):
+    assessment = _owned(request, pk)
+    if assessment is None:
+        return _forbidden()
+    items = Submission.objects.filter(attempt__assessment=assessment, problem_id=problem_id,
+                                      kind=Submission.Kind.SUBMIT)
+    for submission in items:
+        _rejudge(submission)
+    record_event("problem_rejudged", actor=request.user, target=assessment,
+                 details={"problem_id": problem_id, "count": len(items)})
+    messages.success(request, f"Rejudge queued for {len(items)} submission(s).")
+    return redirect("submissions:assessment_list", pk=assessment.pk)
+
+
+@teacher_or_admin
+@require_POST
+def override(request, submission_id):
+    submission = _owned_submission(request, submission_id)
+    if submission is None:
+        return _forbidden()
+    raw = request.POST.get("score", "").strip()
+    feedback = request.POST.get("feedback", "")[:5000]
+    if raw == "":
+        score = None
+    else:
+        try:
+            score = Decimal(raw)
+        except InvalidOperation:
+            score = Decimal(-1)
+        if not score.is_finite() or score < 0 or score > submission.problem.marks:
+            messages.error(request, f"Enter a score from 0 to {submission.problem.marks}, or leave it blank.")
+            return redirect("submissions:detail", submission_id=submission.pk)
+        score = score.quantize(Decimal("0.01"))
+    before = submission.override_score
+    submission.override_score = score
+    submission.feedback = feedback
+    submission.needs_review = False
+    submission.save(update_fields=["override_score", "feedback", "needs_review"])
+    record_event("submission_overridden", actor=request.user, target=submission,
+                 details={"before": str(before) if before is not None else None,
+                          "after": str(score) if score is not None else None})
+    messages.success(request, "Marks and feedback saved.")
+    return redirect("submissions:detail", submission_id=submission.pk)
+
+
+def gradebook(assessment):
+    """Rows of (attempt, [(problem, counted submission or None)], total) using the test's policy."""
+    problems = assessment.ordered_problems()
+    rows = []
+    attempts = assessment.attempts.select_related("student").order_by("student__email")
+    submits = Submission.objects.filter(attempt__assessment=assessment, kind=Submission.Kind.SUBMIT)
+    grouped = {}
+    for submission in submits:
+        grouped.setdefault((submission.attempt_id, submission.problem_id), []).append(submission)
+    for attempt in attempts:
+        cells, total = [], Decimal(0)
+        for problem in problems:
+            counted = pick_counted(grouped.get((attempt.pk, problem.pk), []), assessment.score_policy)
+            cells.append((problem, counted))
+            if counted is not None and counted.effective_score is not None:
+                total += counted.effective_score
+        rows.append((attempt, cells, total))
+    return problems, rows
+
+
+@teacher_or_admin
+@require_GET
+@never_cache
+def results(request, pk):
+    assessment = _owned(request, pk)
+    if assessment is None:
+        return _forbidden()
+    problems, rows = gradebook(assessment)
+    return render(request, "submissions/results.html", {
+        "assessment": assessment, "problems": problems, "rows": rows,
+        "max_total": sum(problem.marks for problem in problems),
+        "pending": Submission.objects.filter(attempt__assessment=assessment).exclude(
+            status=Submission.Status.FINISHED).count(),
+    })
+
+
+@teacher_or_admin
+@require_POST
+def release(request, pk):
+    assessment = _owned(request, pk)
+    if assessment is None:
+        return _forbidden()
+    with transaction.atomic():
+        locked = Assessment.objects.select_for_update().get(pk=assessment.pk)
+        first_release = locked.results_released_at is None
+        if first_release:
+            locked.results_released_at = timezone.now()
+            locked.save(update_fields=["results_released_at"])
+            student_ids = list(locked.attempts.values_list("student_id", flat=True))
+            transaction.on_commit(lambda: [send_results_released.delay(locked.pk, sid) for sid in student_ids])
+    if first_release:
+        record_event("results_released", actor=request.user, target=assessment)
+        messages.success(request, "Results released. Students have been emailed.")
+    else:
+        messages.info(request, "Results were already released.")
+    return redirect("submissions:results", pk=assessment.pk)
+
+
+@admin_required
+@require_GET
+@never_cache
+def queue_status(request):
+    counts = dict(Submission.objects.values_list("status").annotate(n=Count("id")).values_list("status", "n"))
+    oldest = Submission.objects.filter(status=Submission.Status.QUEUED).aggregate(oldest=Min("created_at"))["oldest"]
+    try:
+        workers = celery_app.control.ping(timeout=1) or []
+    except Exception:  # noqa: BLE001 - the page must render even when the broker is down
+        workers = []
+    recent_failures = (Submission.objects.filter(verdict=Verdict.INTERNAL_ERROR)
+                       .select_related("student", "problem").order_by("-created_at")[:20])
+    return render(request, "submissions/queue.html", {
+        "counts": {status: counts.get(status, 0) for status in Submission.Status.values},
+        "oldest_age": (timezone.now() - oldest) if oldest else None,
+        "workers": [name for item in workers for name in item],
+        "runner_ok": HttpRunner().healthy(timeout=2),
+        "recent_failures": recent_failures,
+    })

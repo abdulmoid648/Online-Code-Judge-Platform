@@ -7,12 +7,12 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import AuditEvent
 from problems.comparison import compare_output
-from problems.models import Problem
+from problems.models import Problem, ProblemValidation
 from problems.models import TestCase as ProblemCase
 from problems.publishing import RunResult, publish_problem
 
@@ -23,19 +23,19 @@ HIDDEN_OUTPUT = "hidden-output-91c2"
 
 
 class FakeRunner:
-    """Test double for the Phase 5 runner contract. Returns canned results; executes nothing."""
+    """Test double for the runner's batch contract. Returns canned results; executes nothing."""
 
     def __init__(self, results=None, default_output=None):
         self.results = results or {}
         self.default_output = default_output
         self.calls = []
 
-    def run(self, **kwargs):
+    def run_cases(self, **kwargs):
         self.calls.append(kwargs)
-        stdin = kwargs["stdin"]
-        if stdin in self.results:
-            return self.results[stdin]
-        return RunResult(status="ok", stdout=self.default_output(stdin))
+        return [
+            self.results[stdin] if stdin in self.results else RunResult(status="ok", stdout=self.default_output(stdin))
+            for stdin in kwargs["stdins"]
+        ]
 
 
 def answer_for(stdin):
@@ -117,6 +117,8 @@ class ProblemAuthoringTests(ProblemTestMixin, TestCase):
             "comparison_mode": Problem.ComparisonMode.TOKENS,
             "float_tolerance": "0.00000100",
             "score_public_cases": "on",
+            "ai_weight_percent": 20,
+            "marking_notes": "",
         }
         data.update(overrides)
         return data
@@ -569,7 +571,7 @@ class AccessControlAndLeakTests(ProblemTestMixin, TestCase):
         self.client.force_login(self.student)
         for url in (reverse("accounts:dashboard"), reverse("accounts:student_portal")):
             with self.subTest(url=url):
-                response = self.client.get(url)
+                response = self.client.get(url, follow=True)
                 self.assertEqual(response.status_code, 200)
                 self.assert_no_hidden_data(response)
 
@@ -586,15 +588,30 @@ class PublishingGateTests(ProblemTestMixin, TestCase):
         self.assertContains(response, "at least 2 public examples (currently 1)")
         self.assertContains(response, "at least 8 hidden cases (currently 0)")
 
-    def test_default_runner_blocks_publication_until_phase_5(self):
+    @override_settings(RUNNER_URL="")
+    def test_unconfigured_runner_fails_closed(self):
         problem = self.make_publishable(self.create_problem())
         self.client.force_login(self.teacher)
         response = self.client.post(self.url("publish", problem), follow=True)
         problem.refresh_from_db()
         self.assertEqual(problem.status, Problem.Status.DRAFT)
-        self.assertContains(response, "sandbox runner is not available")
-        event = AuditEvent.objects.get(action="problem_publish_attempted")
+        self.assertContains(response, "sandbox runner is not configured")
+        validation = ProblemValidation.objects.get(problem=problem)
+        self.assertEqual(validation.status, ProblemValidation.Status.ERROR)
+        event = AuditEvent.objects.get(action="problem_validation_finished")
         self.assertFalse(event.details["published"])
+
+    def test_unreachable_runner_fails_closed_without_leaking_case_data(self):
+        problem = self.make_publishable(self.create_problem())
+        self.client.force_login(self.teacher)
+        with override_settings(RUNNER_URL="http://127.0.0.1:9", RUNNER_TIMEOUT_S=2):
+            response = self.client.post(self.url("publish", problem), follow=True)
+        problem.refresh_from_db()
+        self.assertEqual(problem.status, Problem.Status.DRAFT)
+        self.assertContains(response, "could not be reached")
+        validation = ProblemValidation.objects.get(problem=problem)
+        self.assertEqual(validation.status, ProblemValidation.Status.ERROR)
+        self.assertNotIn("in-h", json.dumps(validation.messages))
 
     def test_runner_receives_stdin_only_and_all_passing_cases_publish(self):
         problem = self.make_publishable(self.create_problem(time_limit_ms=500, memory_limit_mb=64))
@@ -603,11 +620,15 @@ class PublishingGateTests(ProblemTestMixin, TestCase):
         self.assertTrue(result.published)
         problem.refresh_from_db()
         self.assertEqual(problem.status, Problem.Status.PUBLISHED)
-        self.assertEqual(len(runner.calls), 10)
-        for call in runner.calls:
-            self.assertEqual(set(call), {"language", "source", "stdin", "time_limit_ms", "memory_limit_mb"})
-            self.assertEqual((call["time_limit_ms"], call["memory_limit_mb"]), (500, 64))
-            self.assertNotIn("out-", call["stdin"])
+        self.assertEqual(len(runner.calls), 1)
+        call = runner.calls[0]
+        self.assertEqual(set(call), {"language", "source", "stdins", "time_limit_ms", "memory_limit_mb"})
+        self.assertEqual((call["time_limit_ms"], call["memory_limit_mb"]), (500, 64))
+        self.assertEqual(len(call["stdins"]), 10)
+        self.assertNotIn("out-", json.dumps(call))
+        self.assertEqual(len(result.case_results), 10)
+        self.assertTrue(all(row["passed"] for row in result.case_results))
+        self.assertNotIn("in-", json.dumps(result.case_results))
 
     def test_one_wrong_or_over_limit_case_blocks_publication(self):
         for failure in (RunResult(status="ok", stdout="wrong"), RunResult(status="time_limit", stdout="out-h3")):
@@ -628,6 +649,37 @@ class PublishingGateTests(ProblemTestMixin, TestCase):
         problem.save()
         self.assertTrue(publish_problem(problem, runner=runner).published)
 
+    def test_problem_changed_after_request_is_not_published(self):
+        problem = self.make_publishable(self.create_problem())
+        requested_at = problem.updated_at
+        problem.title = "Changed"
+        problem.save()
+        result = publish_problem(problem, runner=FakeRunner(default_output=answer_for), expected_updated_at=requested_at)
+        self.assertFalse(result.published)
+        problem.refresh_from_db()
+        self.assertEqual(problem.status, Problem.Status.DRAFT)
+
+    def test_failed_validation_lists_cases_for_the_author_and_allows_retry(self):
+        problem = self.make_publishable(self.create_problem())
+        self.client.force_login(self.teacher)
+        runner = FakeRunner(results={"in-h2": RunResult(status="runtime_error")}, default_output=answer_for)
+        with mock.patch("problems.publishing.get_reference_runner", return_value=runner):
+            response = self.client.post(self.url("publish", problem), follow=True)
+        self.assertContains(response, "Failing cases: hidden 2")
+        validation = ProblemValidation.objects.get(problem=problem)
+        self.assertEqual(validation.status, ProblemValidation.Status.FAILED)
+        failed = [row for row in validation.case_results if not row["passed"]]
+        self.assertEqual([(row["name"], row["status"]) for row in failed], [("hidden 2", "runtime_error")])
+        self.assertContains(response, "Validate and publish")
+
+    def test_second_request_while_validation_runs_is_not_queued(self):
+        problem = self.make_publishable(self.create_problem())
+        ProblemValidation.objects.create(problem=problem, problem_updated_at=problem.updated_at)
+        self.client.force_login(self.teacher)
+        response = self.client.post(self.url("publish", problem), follow=True)
+        self.assertContains(response, "already running")
+        self.assertEqual(ProblemValidation.objects.filter(problem=problem).count(), 1)
+
     def test_archived_problem_cannot_be_published(self):
         problem = self.make_publishable(self.create_problem(status=Problem.Status.ARCHIVED))
         result = publish_problem(problem, runner=FakeRunner(default_output=answer_for))
@@ -641,9 +693,11 @@ class PublishingGateTests(ProblemTestMixin, TestCase):
             "problems.publishing.get_reference_runner", return_value=FakeRunner(default_output=answer_for)
         ):
             response = self.client.post(self.url("publish", problem), follow=True)
-        self.assertContains(response, "Problem published.")
+        self.assertContains(response, "Validation started")
+        self.assertContains(response, "Passed and published")
         problem.refresh_from_db()
         self.assertEqual(problem.status, Problem.Status.PUBLISHED)
+        self.assertEqual(ProblemValidation.objects.get(problem=problem).status, ProblemValidation.Status.PASSED)
 
         case = problem.test_cases.first()
         self.client.post(

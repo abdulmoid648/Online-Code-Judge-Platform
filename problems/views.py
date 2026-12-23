@@ -2,6 +2,7 @@ import csv
 import io
 import json
 import zipfile
+from datetime import timedelta
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -15,9 +16,12 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts.audit import record_event
 from accounts.views import role_required
 from problems.forms import ProblemForm, TestCaseForm
-from problems.models import Problem, TestCase
-from problems.publishing import publish_problem
+from problems.models import Problem, ProblemValidation, TestCase
+from problems.publishing import publication_blockers
 from problems.services import CASE_EXPORT_FIELDS, add_case, case_export_records, import_cases
+from problems.tasks import validate_and_publish
+
+VALIDATION_STALE_AFTER = timedelta(minutes=10)
 
 teacher_or_admin = role_required("teacher", "admin")
 form_methods = require_http_methods(["GET", "POST"])
@@ -113,6 +117,8 @@ def problem_detail(request, pk):
             "test_cases": test_cases,
             "public_count": sum(case.visibility == TestCase.Visibility.PUBLIC for case in test_cases),
             "hidden_count": sum(case.visibility == TestCase.Visibility.HIDDEN for case in test_cases),
+            "validation": problem.validations.first(),
+            "suggestions": problem.suggestions.filter(status__in=["pending", "failed"])[:20],
         },
     )
 
@@ -174,20 +180,26 @@ def problem_publish(request, pk):
     problem = _get_owned_problem(request, pk)
     if problem is None:
         return _forbidden()
-    result = publish_problem(problem)
-    record_event(
-        "problem_publish_attempted",
-        actor=request.user,
-        target=problem,
-        details={"published": result.published, "failed_case_count": len(result.failed_cases)},
-    )
-    if result.published:
-        messages.success(request, "Reference solution passed every case. Problem published.")
-    else:
-        for reason in result.problems:
+    blockers = publication_blockers(problem)
+    if blockers:
+        record_event("problem_publish_attempted", actor=request.user, target=problem,
+                     details={"published": False, "queued": False})
+        for reason in blockers:
             messages.error(request, f"Not published: {reason}")
-        if result.failed_cases:
-            messages.error(request, "Failing cases: " + ", ".join(result.failed_cases))
+        return redirect("problems:detail", pk=problem.pk)
+    stale_before = timezone.now() - VALIDATION_STALE_AFTER
+    if problem.validations.filter(
+        status__in=[ProblemValidation.Status.PENDING, ProblemValidation.Status.RUNNING], created_at__gt=stale_before
+    ).exists():
+        messages.info(request, "Validation is already running for this problem.")
+        return redirect("problems:detail", pk=problem.pk)
+    validation = ProblemValidation.objects.create(
+        problem=problem, requested_by=request.user, problem_updated_at=problem.updated_at
+    )
+    record_event("problem_publish_attempted", actor=request.user, target=problem,
+                 details={"published": False, "queued": True, "validation_id": validation.pk})
+    validate_and_publish.delay(validation.pk)
+    messages.info(request, "Validation started: the reference solution is running in the sandbox.")
     return redirect("problems:detail", pk=problem.pk)
 
 

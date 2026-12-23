@@ -1,0 +1,30 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tests</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
+<body>
+{% include "partials/topbar.html" %}
+<main>
+  <h1>Tests</h1>
+  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  <p><a href="{% url 'assessments:manage_create' %}">Create a test</a> | <a href="{% url 'problems:list' %}">Problem bank</a></p>
+  {% if assessments %}
+  <table>
+    <thead><tr><th>Title</th><th>Window</th><th>Duration</th><th>Problems</th><th>Participants</th><th>Access code</th><th>State</th></tr></thead>
+    <tbody>
+    {% for assessment in assessments %}
+      <tr>
+        <td><a href="{% url 'assessments:manage_detail' assessment.pk %}">{{ assessment.title }}</a></td>
+        <td>{{ assessment.starts_at }} to {{ assessment.ends_at }}</td>
+        <td>{{ assessment.duration_minutes }} min</td>
+        <td>{{ assessment.problem_count }}</td>
+        <td>{{ assessment.attempt_count }}</td>
+        <td><code>{{ assessment.access_code }}</code></td>
+        <td>{% if now < assessment.starts_at %}Scheduled{% elif now < assessment.ends_at %}Open{% else %}Closed{% endif %}{% if assessment.results_released_at %}, results released{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No tests yet.</p>{% endif %}
+</main>
+</body>
+</html>

@@ -6,6 +6,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
+      runner: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/')"]
       interval: 10s
@@ -13,16 +14,33 @@ services:
       retries: 10
   worker:
     build: .
-    command: celery -A config worker -l info
+    # -B runs the scheduler in the worker: it finalizes expired attempts every minute (no browser needed).
+    command: celery -A config worker -B -s /tmp/celerybeat-schedule -l info
     env_file: .env
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
+      runner: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "python", "-c", "from config.celery import app; assert app.control.ping(timeout=1)"]
       interval: 10s
       timeout: 3s
       retries: 10
+  runner:
+    # The only service with Docker access. It starts one locked-down container per compile/run.
+    build: ./runner
+    image: ocjp-runner:local
+    environment:
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?Set RUNNER_TOKEN in .env (copy .env.example)}
+      RUNNER_SANDBOX_IMAGE: ocjp-runner:local
+      RUNNER_MAX_PARALLEL: ${RUNNER_MAX_PARALLEL:-4}
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+  ollama:
+    # Optional local LLM for the AI judge: docker compose --profile ai up
+    # then: docker compose exec ollama ollama pull qwen2.5-coder:1.5b
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    volumes: ["ollama_data:/root/.ollama"]
   db:
     image: postgres:17-alpine
     environment:
@@ -47,4 +65,5 @@ services:
     ports: ["8025:8025"]
 volumes:
   postgres_data:
+  ollama_data:
 

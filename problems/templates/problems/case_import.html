@@ -1,10 +1,11 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Import cases</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Import cases</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
 <body>
+{% include "partials/topbar.html" %}
 <main>
   <h1>Import cases for {{ problem.title }}</h1>
-  {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
   <p>Upload CSV or JSON, or a ZIP containing exactly one <code>cases.csv</code> or <code>cases.json</code>. Maximum 2 MB and 1,000 cases.</p>
   <p>CSV columns: <code>name,input,expected_output,visibility,points</code>. Visibility must be <code>public</code> or <code>hidden</code>.</p>
   <p>JSON format: <code>{"cases":[{"name":"Example","input":"1","expected_output":"1","visibility":"public","points":1}]}</code></p>

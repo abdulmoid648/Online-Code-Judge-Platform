@@ -1,0 +1,95 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ problem.title }} - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.css' %}">
+<style>
+  body { margin: 0; }
+  header { display: flex; gap: 1rem; align-items: center; padding: .6rem 1.25rem; background: #111827; color: #e5e7eb; flex-wrap: wrap; }
+  header a { color: #c7d2fe; text-decoration: none; padding: .2rem .55rem; border-radius: 6px; }
+  header a:hover, header a[aria-current] { background: rgba(255,255,255,.12); color: #fff; }
+  .pane.left { background: #fff; } .pane.right { background: #f4f6fb; }
+  header .spacer { flex: 1; }
+  #countdown { font-variant-numeric: tabular-nums; font-weight: bold; }
+  #countdown.low { color: #fca5a5; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: calc(100vh - 3.2rem); }
+  .pane { overflow: auto; padding: 1rem; }
+  .left { border-right: 1px solid #ccc; }
+  .right { display: flex; flex-direction: column; gap: .5rem; }
+  .right > * { flex-shrink: 0; }
+  .CodeMirror, #code { height: 45vh; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+  #code { width: 100%; font-family: monospace; }
+  pre { background: #f5f5f5; padding: .5rem; white-space: pre-wrap; word-break: break-word; }
+  .AC { color: #116611; } .WA, .RE, .CE, .TLE, .MLE, .OLE, .IE { color: #b00020; }
+  @media (max-width: 800px) { .split { grid-template-columns: 1fr; height: auto; } .left { border-right: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <strong>{{ assessment.title }}</strong>
+  <nav>{% for item in problems %}<a href="{% url 'assessments:solve' attempt.pk item.pk %}"{% if item.pk == problem.pk %} aria-current="page"{% endif %}>{{ forloop.counter }}</a> {% endfor %}</nav>
+  <span class="spacer"></span>
+  {% if active %}<span>Time left: <span id="countdown" data-seconds="{{ attempt.seconds_left }}"></span></span>{% else %}<span>Time is up: this attempt is closed.</span>{% endif %}
+  <a href="{% url 'assessments:attempt' attempt.pk %}">Overview</a>
+</header>
+<div class="split">
+  <section class="pane left">
+    <h1>{{ problem.title }}</h1>
+    <p>Time limit {{ problem.time_limit_ms }} ms | Memory limit {{ problem.memory_limit_mb }} MB | {{ problem.marks }} marks</p>
+    <div>{{ statement_html }}</div>
+    {% if problem.input_format %}<h2>Input</h2><div>{{ input_html }}</div>{% endif %}
+    {% if problem.output_format %}<h2>Output</h2><div>{{ output_html }}</div>{% endif %}
+    {% if problem.constraints %}<h2>Constraints</h2><div>{{ constraints_html }}</div>{% endif %}
+    <h2>Examples</h2>
+    {% for example in examples %}
+      <h3>Example {{ forloop.counter }}</h3>
+      <p>Input</p><pre>{{ example.input_text }}</pre>
+      <p>Expected output</p><pre>{{ example.expected_output }}</pre>
+    {% endfor %}
+  </section>
+  <section class="pane right">
+    <div>
+      <label>Language
+        <select id="language" {% if not active %}disabled{% endif %}>
+          {% for code, label in languages %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <span id="save-status" aria-live="polite"></span>
+    </div>
+    <textarea id="code" spellcheck="false" {% if not active %}readonly{% endif %}></textarea>
+    <details><summary>Custom input for Run (optional)</summary><textarea id="custom-input" rows="4" style="width:100%"></textarea></details>
+    <div>
+      <button type="button" id="run-btn" {% if not active %}disabled{% endif %}>Run (public examples)</button>
+      <button type="button" id="submit-btn" {% if not active %}disabled{% endif %}>Submit (all tests)</button>
+      <span>Submissions left: <span id="remaining">{{ remaining_submits }}</span></span>
+    </div>
+    <div id="result" aria-live="polite"></div>
+    <h2>History</h2>
+    <div id="history"></div>
+  </section>
+</div>
+{{ editor_state|json_script:"editor-state" }}
+<script>
+window.SOLVE = {
+  active: {{ active|yesno:"true,false" }},
+  csrf: "{{ csrf_token }}",
+  urls: {
+    draft: "{% url 'assessments:api_draft' attempt.pk problem.pk %}",
+    run: "{% url 'assessments:api_run' attempt.pk problem.pk %}",
+    submit: "{% url 'assessments:api_submit' attempt.pk problem.pk %}",
+    history: "{% url 'assessments:api_submissions' attempt.pk problem.pk %}",
+    submission: "{% url 'assessments:api_submission' 0 %}",
+    finish: "{% url 'assessments:finish' attempt.pk %}",
+    overview: "{% url 'assessments:attempt' attempt.pk %}"
+  }
+};
+</script>
+<script src="{% static 'vendor/codemirror/codemirror.js' %}"></script>
+<script src="{% static 'vendor/codemirror/matchbrackets.js' %}"></script>
+<script src="{% static 'vendor/codemirror/python.js' %}"></script>
+<script src="{% static 'vendor/codemirror/clike.js' %}"></script>
+<script src="{% static 'vendor/codemirror/javascript.js' %}"></script>
+<script src="{% static 'assessments/solve.js' %}"></script>
+</body>
+</html>
