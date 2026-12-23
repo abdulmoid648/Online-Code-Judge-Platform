@@ -83,3 +83,22 @@ class CaseResult(models.Model):
 
     class Meta:
         ordering = ("position", "id")
+
+
+class SimilarityMatch(models.Model):
+    """A pair of counted submissions for one problem whose code is suspiciously similar (staff only)."""
+
+    assessment = models.ForeignKey("assessments.Assessment", on_delete=models.CASCADE, related_name="similarity_matches")
+    problem = models.ForeignKey(Problem, on_delete=models.CASCADE, related_name="+")
+    submission_a = models.ForeignKey(Submission, on_delete=models.CASCADE, related_name="+")
+    submission_b = models.ForeignKey(Submission, on_delete=models.CASCADE, related_name="+")
+    score = models.DecimalField(max_digits=5, decimal_places=4)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-score", "id")
+        constraints = (models.UniqueConstraint(fields=("submission_a", "submission_b"), name="unique_similarity_pair"),)
+
+    @property
+    def percent(self):
+        return round(float(self.score) * 100, 1)

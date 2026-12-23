@@ -6,7 +6,7 @@
 <main>
   <h1>Submissions: {{ assessment.title }}</h1>
   {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
-  <p><a href="{% url 'assessments:manage_detail' assessment.pk %}">Test</a> | <a href="{% url 'submissions:results' assessment.pk %}">Results and release</a></p>
+  <p><a href="{% url 'assessments:manage_detail' assessment.pk %}">Test</a> | <a href="{% url 'submissions:results' assessment.pk %}">Results and release</a> | <a href="{% url 'submissions:similarity' assessment.pk %}">Similarity check</a></p>
   <form method="get">
     <label>Problem <select name="problem"><option value="">All</option>{% for problem in problems %}<option value="{{ problem.pk }}"{% if filters.problem == problem.pk|stringformat:"s" %} selected{% endif %}>{{ problem.title }}</option>{% endfor %}</select></label>
     <label>Student email <input name="student" value="{{ filters.student }}"></label>

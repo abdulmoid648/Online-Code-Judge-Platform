@@ -7,6 +7,7 @@ urlpatterns = [
     path("queue/", views.queue_status, name="queue"),
     path("test/<int:pk>/", views.assessment_submissions, name="assessment_list"),
     path("test/<int:pk>/results/", views.results, name="results"),
+    path("test/<int:pk>/similarity/", views.similarity, name="similarity"),
     path("test/<int:pk>/release/", views.release, name="release"),
     path("test/<int:pk>/problem/<int:problem_id>/rejudge/", views.rejudge_problem, name="rejudge_problem"),
     path("<int:submission_id>/", views.submission_detail, name="detail"),

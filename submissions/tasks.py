@@ -203,3 +203,17 @@ def sweep_expired_attempts():
     for attempt_id in list(expired):
         total += finalize_attempt(attempt_id) or 0
     return total
+
+
+@shared_task(acks_late=True)
+def check_similarity(assessment_id, threshold=None):
+    """Recompute code-similarity matches for one test (started by its teacher)."""
+    from assessments.models import Assessment
+    from submissions.similarity import DEFAULT_THRESHOLD, check_assessment
+
+    assessment = Assessment.objects.filter(pk=assessment_id).first()
+    if assessment is None:
+        return 0
+    count = check_assessment(assessment, DEFAULT_THRESHOLD if threshold is None else threshold)
+    logger.info("Similarity check for test %s stored %s matches", assessment_id, count)
+    return count

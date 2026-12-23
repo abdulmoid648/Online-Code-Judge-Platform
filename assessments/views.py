@@ -13,7 +13,14 @@ from accounts.views import role_required
 from assessments.forms import AssessmentForm, JoinForm
 from assessments.models import Assessment, Attempt, Draft
 from assessments.rendering import render_markdown
-from assessments.services import RuleError, create_submission, find_by_code, save_draft, start_attempt
+from assessments.services import (
+    RuleError,
+    create_submission,
+    find_by_code,
+    record_integrity_events,
+    save_draft,
+    start_attempt,
+)
 from problems.languages import SUPPORTED_LANGUAGES
 from problems.models import Problem
 from submissions.models import Submission
@@ -248,6 +255,21 @@ def api_draft(request, attempt_id, problem_id):
     except RuleError as exc:
         return _json_error(exc)
     return JsonResponse({"saved_at": draft.updated_at.isoformat()})
+
+
+@student_only
+@require_POST
+def api_events(request, attempt_id, problem_id):
+    """Paste and focus events from the solve view, kept for the judge (never shown to students)."""
+    attempt, problem = _attempt_problem(request, attempt_id, problem_id)
+    if problem is None:
+        return JsonResponse({"error": "not found"}, status=404)
+    try:
+        body = _json_body(request)
+        stored = record_integrity_events(attempt, problem, body.get("events"))
+    except RuleError as exc:
+        return _json_error(exc)
+    return JsonResponse({"stored": stored})
 
 
 @student_only

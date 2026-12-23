@@ -11,6 +11,7 @@ urlpatterns = [
     path("attempt/<int:attempt_id>/finish/", views.finish_attempt, name="finish"),
     path("attempt/<int:attempt_id>/problem/<int:problem_id>/", views.solve, name="solve"),
     path("attempt/<int:attempt_id>/problem/<int:problem_id>/draft/", views.api_draft, name="api_draft"),
+    path("attempt/<int:attempt_id>/problem/<int:problem_id>/events/", views.api_events, name="api_events"),
     path("attempt/<int:attempt_id>/problem/<int:problem_id>/run/", views.api_run, name="api_run"),
     path("attempt/<int:attempt_id>/problem/<int:problem_id>/submit/", views.api_submit, name="api_submit"),
     path("attempt/<int:attempt_id>/problem/<int:problem_id>/submissions/", views.api_submissions,

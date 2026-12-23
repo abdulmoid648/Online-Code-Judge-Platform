@@ -28,6 +28,14 @@
     {% elif ai.error %}<p>{{ ai.error }}</p>{% endif %}
   {% else %}<p>No AI review for this submission.</p>{% endif %}
 
+  <h2>Activity during the test (staff only)</h2>
+  <p>Recorded on the solve view for this student and problem. Leaving the page can be innocent, so read it alongside the code.</p>
+  <table>
+    <tr><th>Event</th><th>Count</th></tr>
+    {% for label, count in activity %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
+  </table>
+  <p>Characters pasted in total: {{ pasted_chars }}</p>
+
   <h2>Test cases (hidden details are shown to staff only)</h2>
   <table>
     <thead><tr><th>#</th><th>Case</th><th>Visibility</th><th>Verdict</th><th>CPU ms</th><th>Memory KB</th><th>Input</th><th>Expected</th><th>Output</th><th>Errors</th></tr></thead>
