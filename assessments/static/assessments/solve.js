@@ -54,6 +54,38 @@
     return node;
   }
 
+  // ------------------------------------------------------------ activity log (for the judge)
+  // Records pastes into the editor and leaving/returning to the page. Only counts and lengths
+  // are sent, never the pasted text. Events are batched and flushed every 10 seconds.
+  var pendingEvents = [];
+  function logEvent(kind, detail) {
+    if (!cfg.active || pendingEvents.length >= 50) { return; }
+    var event = { kind: kind };
+    if (detail) { Object.keys(detail).forEach(function (key) { event[key] = detail[key]; }); }
+    pendingEvents.push(event);
+  }
+  function flushEvents() {
+    if (!pendingEvents.length || !cfg.urls.events) { return; }
+    var batch = pendingEvents;
+    pendingEvents = [];
+    post(cfg.urls.events, { events: batch }).catch(function () { /* best effort: never disturb the student */ });
+  }
+  function pastedLength(event) {
+    var data = event && event.clipboardData;
+    return data ? (data.getData("text") || "").length : 0;
+  }
+  if (editor) {
+    editor.on("paste", function (cm, event) { logEvent("paste", { length: pastedLength(event) }); });
+  } else {
+    textarea.addEventListener("paste", function (event) { logEvent("paste", { length: pastedLength(event) }); });
+  }
+  setInterval(flushEvents, 10000);
+  document.addEventListener("visibilitychange", function () {
+    logEvent(document.hidden ? "blur" : "focus");
+    if (document.hidden) { flushEvents(); }
+  });
+  window.addEventListener("pagehide", flushEvents);
+
   // ------------------------------------------------------------ autosave
   var saveTimer = null;
   var lastSaved = codes[language];

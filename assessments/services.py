@@ -10,7 +10,7 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from assessments.models import Assessment, Attempt, Draft
+from assessments.models import Assessment, Attempt, Draft, IntegrityEvent
 from problems.models import MAX_CASE_TEXT_CHARS, MAX_CODE_CHARS
 from submissions.models import Submission
 
@@ -167,3 +167,42 @@ def auto_submit_drafts(attempt):
         except RuleError:
             continue
     return created
+
+
+MAX_EVENTS_PER_BATCH = 50
+MAX_EVENTS_PER_PROBLEM = 500
+EVENT_BATCHES_PER_MINUTE = 20
+
+
+def record_integrity_events(attempt, problem, events):
+    """Store paste/blur/focus events sent by the solve view. Returns the number stored.
+
+    The client is untrusted: kinds are allow-listed, details are reduced to a pasted length,
+    and batch size, total per problem and batches per minute are capped.
+    """
+    require_active(attempt, problem)
+    if not isinstance(events, list):
+        raise RuleError("Malformed request.")
+    if len(events) > MAX_EVENTS_PER_BATCH:
+        raise RuleError(f"Too many events in one request (limit {MAX_EVENTS_PER_BATCH}).", status=413)
+    key = f"events:{attempt.pk}:{int(timezone.now().timestamp() // 60)}"
+    cache.add(key, 0, 70)
+    try:
+        batches = cache.incr(key)
+    except ValueError:
+        batches = 1
+    if batches > EVENT_BATCHES_PER_MINUTE:
+        raise RuleError("Too many requests; wait a minute.", status=429)
+    room = MAX_EVENTS_PER_PROBLEM - IntegrityEvent.objects.filter(attempt=attempt, problem=problem).count()
+    rows = []
+    for event in events[:max(room, 0)]:
+        if not isinstance(event, dict) or event.get("kind") not in IntegrityEvent.Kind.values:
+            continue
+        detail = {}
+        if event["kind"] == IntegrityEvent.Kind.PASTE:
+            length = event.get("length")
+            if isinstance(length, int) and not isinstance(length, bool) and 0 <= length <= 10_000_000:
+                detail["length"] = length
+        rows.append(IntegrityEvent(attempt=attempt, problem=problem, kind=event["kind"], detail=detail))
+    IntegrityEvent.objects.bulk_create(rows)
+    return len(rows)

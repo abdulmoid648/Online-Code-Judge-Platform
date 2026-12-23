@@ -9,18 +9,19 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.audit import record_event
 from accounts.views import admin_required, role_required
-from assessments.models import Assessment
+from assessments.models import Assessment, IntegrityEvent
 from config.celery import app as celery_app
 from judge.runner_client import HttpRunner
 from judge.verdicts import Verdict
 from submissions.emails import send_results_released
 from submissions.models import Submission
 from submissions.scoring import pick_counted
-from submissions.tasks import enqueue_judging
+from submissions.similarity import DEFAULT_THRESHOLD
+from submissions.tasks import check_similarity, enqueue_judging
 
 teacher_or_admin = role_required("teacher", "admin")
 
@@ -78,9 +79,13 @@ def submission_detail(request, submission_id):
     if submission is None:
         return _forbidden()
     results = submission.case_results.select_related("test_case")
+    events = IntegrityEvent.objects.filter(attempt=submission.attempt, problem=submission.problem)
+    counts = dict(events.order_by().values_list("kind").annotate(n=Count("id")))  # clear Meta ordering for GROUP BY
+    activity = [(label, counts.get(kind, 0)) for kind, label in IntegrityEvent.Kind.choices]
+    pasted = sum(event.detail.get("length", 0) for event in events.filter(kind=IntegrityEvent.Kind.PASTE))
     return render(request, "submissions/teacher_detail.html", {
         "submission": submission, "assessment": submission.attempt.assessment, "results": results,
-        "ai": getattr(submission, "ai_review", None),
+        "ai": getattr(submission, "ai_review", None), "activity": activity, "pasted_chars": pasted,
     })
 
 
@@ -229,4 +234,35 @@ def queue_status(request):
         "workers": [name for item in workers for name in item],
         "runner_ok": HttpRunner().healthy(timeout=2),
         "recent_failures": recent_failures,
+    })
+
+
+@teacher_or_admin
+@require_http_methods(["GET", "POST"])
+@never_cache
+def similarity(request, pk):
+    """Code-similarity matches for a test; POST starts a new check."""
+    assessment = _owned(request, pk)
+    if assessment is None:
+        return _forbidden()
+    if request.method == "POST":
+        raw = request.POST.get("threshold", "").strip()
+        try:
+            percent = int(raw) if raw else round(DEFAULT_THRESHOLD * 100)
+        except ValueError:
+            percent = -1
+        if not 50 <= percent <= 100:
+            messages.error(request, "Threshold must be a whole number from 50 to 100.")
+            return redirect("submissions:similarity", pk=assessment.pk)
+        check_similarity.delay(assessment.pk, percent / 100)
+        record_event("similarity_check", actor=request.user, target=assessment, details={"threshold": percent})
+        messages.success(request, "Similarity check started. Reload this page in a few seconds.")
+        return redirect("submissions:similarity", pk=assessment.pk)
+    matches = (assessment.similarity_matches.select_related("problem", "submission_a__student", "submission_b__student"))
+    selected = None
+    if request.GET.get("match", "").isdigit():
+        selected = matches.filter(pk=int(request.GET["match"])).first()
+    return render(request, "submissions/similarity.html", {
+        "assessment": assessment, "matches": matches, "selected": selected,
+        "default_threshold": round(DEFAULT_THRESHOLD * 100),
     })

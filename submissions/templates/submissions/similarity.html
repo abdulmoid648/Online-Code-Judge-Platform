@@ -1,0 +1,38 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Similarity - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">
+<style>.side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; } .side pre { max-height: 32rem; }</style></head>
+<body>
+{% include "partials/topbar.html" %}
+<main>
+  <h1>Similarity check: {{ assessment.title }}</h1>
+  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  <p><a href="{% url 'submissions:assessment_list' assessment.pk %}">All submissions</a></p>
+  <p>Compares each student's counted submission with every other student's, per problem and language. Comments, formatting and names are ignored, so renamed copies still match. A match is evidence to review, not proof of cheating.</p>
+  <form method="post">{% csrf_token %}
+    <label>Threshold (%) <input type="number" name="threshold" min="50" max="100" value="{{ default_threshold }}"></label>
+    <button type="submit">Run similarity check</button>
+  </form>
+  <h2>Matches ({{ matches|length }})</h2>
+  <table>
+    <tr><th>Problem</th><th>Student A</th><th>Student B</th><th>Similarity</th><th></th></tr>
+    {% for m in matches %}
+      <tr>
+        <td>{{ m.problem.title }}</td>
+        <td><a href="{% url 'submissions:detail' m.submission_a.pk %}">{{ m.submission_a.student.email }}</a></td>
+        <td><a href="{% url 'submissions:detail' m.submission_b.pk %}">{{ m.submission_b.student.email }}</a></td>
+        <td>{{ m.percent }}%</td>
+        <td><a href="?match={{ m.pk }}">Compare</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="5">No matches. Run the check after students have submitted.</td></tr>{% endfor %}
+  </table>
+  {% if selected %}
+    <h2>{{ selected.problem.title }}: {{ selected.percent }}% similar</h2>
+    <div class="side">
+      <div><h3>{{ selected.submission_a.student.email }} (#{{ selected.submission_a.pk }}, {{ selected.submission_a.language }})</h3><pre>{{ selected.submission_a.code }}</pre></div>
+      <div><h3>{{ selected.submission_b.student.email }} (#{{ selected.submission_b.pk }}, {{ selected.submission_b.language }})</h3><pre>{{ selected.submission_b.code }}</pre></div>
+    </div>
+  {% endif %}
+</main>
+</body>
+</html>

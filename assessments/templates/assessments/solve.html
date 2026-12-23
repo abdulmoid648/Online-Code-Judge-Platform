@@ -76,6 +76,7 @@ window.SOLVE = {
   csrf: "{{ csrf_token }}",
   urls: {
     draft: "{% url 'assessments:api_draft' attempt.pk problem.pk %}",
+    events: "{% url 'assessments:api_events' attempt.pk problem.pk %}",
     run: "{% url 'assessments:api_run' attempt.pk problem.pk %}",
     submit: "{% url 'assessments:api_submit' attempt.pk problem.pk %}",
     history: "{% url 'assessments:api_submissions' attempt.pk problem.pk %}",

@@ -136,3 +136,22 @@ class Draft(models.Model):
         constraints = (
             models.UniqueConstraint(fields=("attempt", "problem", "language"), name="unique_draft_per_language"),
         )
+
+
+class IntegrityEvent(models.Model):
+    """A browser event recorded on the solve view (paste, leaving or returning to the page). Staff only."""
+
+    class Kind(models.TextChoices):
+        PASTE = "paste", "Paste"
+        BLUR = "blur", "Left the page"
+        FOCUS = "focus", "Returned to the page"
+
+    attempt = models.ForeignKey(Attempt, on_delete=models.CASCADE, related_name="integrity_events")
+    problem = models.ForeignKey(Problem, on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+    detail = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ("created_at", "id")
+        indexes = (models.Index(fields=("attempt", "problem")),)
