@@ -1,5 +1,5 @@
 import json
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -364,6 +364,17 @@ class TeacherTestManagementTests(TestCase):
         self.assertTrue(assessment.check_password("letmein"))
         self.assertNotEqual(assessment.password_hash, "letmein")
         self.assertEqual(list(assessment.assigned_students.all()), [self.student])
+
+    def test_window_times_are_karachi_time(self):
+        # No TIME_ZONE override here: this must fail if the project setting is missing.
+        self.client.force_login(self.teacher)
+        self.client.post(reverse("assessments:manage_create"), self.form_data())
+        assessment = Assessment.objects.get()
+        self.assertEqual(assessment.starts_at, datetime(2030, 1, 1, 4, 0, tzinfo=UTC))  # 09:00 in Karachi (UTC+5)
+        self.assertEqual(assessment.ends_at, datetime(2030, 1, 1, 7, 0, tzinfo=UTC))
+        page = self.client.get(reverse("assessments:manage_edit", args=[assessment.pk]))
+        self.assertContains(page, 'value="2030-01-01T09:00"')  # shown back exactly as typed
+        self.assertContains(page, "Times are in the Asia/Karachi time zone.")
 
     def test_draft_or_foreign_problems_are_rejected(self):
         self.client.force_login(self.teacher)

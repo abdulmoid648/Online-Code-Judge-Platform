@@ -1,11 +1,11 @@
-{% load static %}<!doctype html>
+{% load static tz %}{% get_current_timezone as time_zone %}<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
 <body>
 {% include "partials/topbar.html" %}
 <main>
   <h1>{{ title }}</h1>
-  <p>Times use the server's time zone (UTC). A student's deadline is the earlier of their start time plus the duration and the end of the window.</p>
+  <p>Times are in the {{ time_zone }} time zone. A student's deadline is the earlier of their start time plus the duration and the end of the window.</p>
   <form method="post" novalidate>
     {% csrf_token %}
     {{ form.as_p }}

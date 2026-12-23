@@ -61,6 +61,9 @@ DATABASES = {
     }
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# Times are stored in UTC; forms and pages use this zone. Without it Django defaults to America/Chicago.
+TIME_ZONE = os.getenv("TIME_ZONE", "Asia/Karachi")
+USE_TZ = True
 STATIC_URL = "static/"
 TESTING = len(sys.argv) > 1 and sys.argv[1] == "test"
 
