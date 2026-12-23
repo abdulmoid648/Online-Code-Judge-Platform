@@ -1,7 +1,8 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Import complete</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Import complete</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
 <body>
+{% include "partials/topbar.html" %}
 <main><h1>Import complete</h1><p>{{ count }} student invitation(s) were created.</p></main>
 </body>
 </html>

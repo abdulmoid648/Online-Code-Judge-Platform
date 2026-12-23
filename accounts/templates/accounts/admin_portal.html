@@ -1,7 +1,8 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Administrator</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Administrator</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
 <body>
+{% include "partials/topbar.html" %}
 <main>
   <h1>Administrator</h1>
   <ul>
@@ -9,6 +10,8 @@
     <li><a href="{% url 'accounts:import_students' %}">Import students from CSV</a></li>
     <li><a href="{% url 'admin:accounts_auditevent_changelist' %}">View audit events</a></li>
     <li><a href="{% url 'problems:list' %}">Review the problem bank</a></li>
+    <li><a href="{% url 'submissions:queue' %}">Submission queue status</a></li>
+    <li><a href="{% url 'assessments:manage_list' %}">All tests</a></li>
   </ul>
 </main>
 </body>

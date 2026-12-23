@@ -17,6 +17,7 @@ from assessments.services import RuleError, create_submission, find_by_code, sav
 from problems.languages import SUPPORTED_LANGUAGES
 from problems.models import Problem
 from submissions.models import Submission
+from submissions.scoring import pick_counted
 from submissions.serializers import student_view
 
 teacher_or_admin = role_required("teacher", "admin")
@@ -153,12 +154,21 @@ def _start(request, assessment, password, *, code_used):
 def attempt_overview(request, attempt_id):
     attempt = _own_attempt(request, attempt_id)
     problems = attempt.assessment.ordered_problems()
-    latest = {}
+    latest, grouped = {}, {}
     for submission in attempt.submissions.filter(kind=Submission.Kind.SUBMIT).order_by("created_at"):
         latest[submission.problem_id] = submission
+        grouped.setdefault(submission.problem_id, []).append(submission)
+    released = attempt.assessment.results_released_at is not None
+    rows, total = [], 0
+    for problem in problems:
+        counted = pick_counted(grouped.get(problem.pk, []), attempt.assessment.score_policy) if released else None
+        if counted is not None and counted.effective_score is not None:
+            total += counted.effective_score
+        ai = getattr(counted, "ai_review", None) if counted and attempt.assessment.show_ai_feedback else None
+        rows.append((problem, latest.get(problem.pk), counted, ai))
     return render(request, "assessments/attempt.html", {
-        "attempt": attempt, "assessment": attempt.assessment,
-        "rows": [(problem, latest.get(problem.pk)) for problem in problems],
+        "attempt": attempt, "assessment": attempt.assessment, "rows": rows, "released": released,
+        "total": total, "max_total": sum(problem.marks for problem in problems),
         "active": attempt.is_active(), "server_now": timezone.now(),
     })
 

@@ -1,0 +1,29 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Results - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
+<body>
+{% include "partials/topbar.html" %}
+<main>
+  <h1>Results: {{ assessment.title }}</h1>
+  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  <p><a href="{% url 'assessments:manage_detail' assessment.pk %}">Test</a> | <a href="{% url 'submissions:assessment_list' assessment.pk %}">Submissions</a></p>
+  <p>Counted submission per problem: {{ assessment.get_score_policy_display|lower }}. Scoring: {{ assessment.get_scoring_mode_display|lower }}.</p>
+  {% if pending %}<p><strong>{{ pending }} submission(s) are still being judged.</strong></p>{% endif %}
+  <table>
+    <thead><tr><th>Student</th>{% for problem in problems %}<th>{{ problem.title }} ({{ problem.marks }})</th>{% endfor %}<th>Total ({{ max_total }})</th></tr></thead>
+    <tbody>
+    {% for attempt, cells, total in rows %}
+      <tr><td>{{ attempt.student.email }}</td>
+        {% for problem, counted in cells %}<td>{% if counted %}<a href="{% url 'submissions:detail' counted.pk %}">{{ counted.effective_score|default_if_none:"-" }}</a> {{ counted.verdict }}{% if counted.needs_review %} (review){% endif %}{% else %}-{% endif %}</td>{% endfor %}
+        <td><strong>{{ total }}</strong></td></tr>
+    {% empty %}<tr><td colspan="{{ problems|length|add:2 }}">Nobody has taken this test yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% if assessment.results_released_at %}
+    <p>Results were released {{ assessment.results_released_at }}.</p>
+  {% else %}
+    <form method="post" action="{% url 'submissions:release' assessment.pk %}" onsubmit="return confirm('Release results to all students and email them?');">{% csrf_token %}<button type="submit">Release results and email students</button></form>
+  {% endif %}
+</main>
+</body>
+</html>

@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "judge.apps.JudgeConfig",
     "assessments.apps.AssessmentsConfig",
     "submissions.apps.SubmissionsConfig",
+    "aijudge.apps.AijudgeConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -77,6 +78,15 @@ RUNNER_TOKEN = os.getenv("RUNNER_TOKEN", "")
 RUNNER_TIMEOUT_S = int(os.getenv("RUNNER_TIMEOUT_S", "300"))
 
 RUNS_PER_MINUTE = int(os.getenv("RUNS_PER_MINUTE", "10"))
+
+# AI judge: any OpenAI-compatible endpoint. The default is the optional Ollama service
+# (docker compose --profile ai up). With AI_ENABLED=False submissions are scored on tests only.
+AI_ENABLED = os.getenv("AI_ENABLED", "False").lower() == "true" and not TESTING
+AI_BASE_URL = os.getenv("AI_BASE_URL", "http://ollama:11434/v1")
+AI_MODEL = os.getenv("AI_MODEL", "qwen2.5-coder:1.5b")
+AI_API_KEY = os.getenv("AI_API_KEY", "")
+AI_TIMEOUT_S = int(os.getenv("AI_TIMEOUT_S", "60"))
+AI_JUDGE_PROMPT_VERSION = os.getenv("AI_JUDGE_PROMPT_VERSION", "v3")
 CELERY_BEAT_SCHEDULE = {
     # Deadline auto-submit backstop: finalizes expired attempts even when no browser is open.
     "sweep-expired-attempts": {"task": "submissions.tasks.sweep_expired_attempts", "schedule": 60.0},

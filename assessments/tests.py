@@ -245,6 +245,7 @@ class AssessmentFlowTests(TestCase):
         result = self.detail(response.json()["id"])
         self.assertEqual(result["verdict"], "CE")
         self.assertIn("SyntaxError", result["compile_output"])
+        self.assertEqual(Submission.objects.get(pk=response.json()["id"]).final_score, 0)
         response = self.api("api_submit", attempt, {"language": "python", "code": "RUNNER DOWN"})
         self.assertEqual(self.detail(response.json()["id"])["verdict"], "IE")
 

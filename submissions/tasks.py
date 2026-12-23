@@ -6,6 +6,7 @@ a redelivered message (``acks_late``) or a rejudge racing an old run cannot writ
 
 import logging
 from datetime import timedelta
+from decimal import Decimal
 
 from celery import shared_task
 from django.db import transaction
@@ -14,7 +15,7 @@ from django.utils import timezone
 from judge.runner_client import HttpRunner, RunnerUnavailable
 from judge.verdicts import Verdict, case_verdict, execution_verdict, overall_verdict
 from submissions.models import EXCERPT_CHARS, CaseResult, Submission
-from submissions.scoring import execution_score
+from submissions.scoring import execution_score, final_score
 
 logger = logging.getLogger(__name__)
 MAX_RUNNER_RETRIES = 3
@@ -72,7 +73,8 @@ def judge_submission(self, submission_id, generation):
 
     if not batch.compile_ok:
         _finish(submission_id, generation, verdict=Verdict.COMPILATION_ERROR, rows=[],
-                compile_output=batch.compile_output[:EXCERPT_CHARS])
+                compile_output=batch.compile_output[:EXCERPT_CHARS],
+                score=Decimal(0) if submission.kind == Submission.Kind.SUBMIT else None)
         return
 
     rows, verdicts, scored = [], [], []
@@ -99,6 +101,8 @@ def judge_submission(self, submission_id, generation):
     if submission.kind == Submission.Kind.SUBMIT:
         score = execution_score(scored, scoring_mode=assessment.scoring_mode,
                                 score_public_cases=problem.score_public_cases)
+        if verdicts and all(v == Verdict.INTERNAL_ERROR for v in verdicts):
+            score = None
     _finish(submission_id, generation, verdict=overall, rows=rows, compile_output=batch.compile_output[:EXCERPT_CHARS],
             passed=sum(v == Verdict.ACCEPTED for v in verdicts), total=len(verdicts), score=score)
 
@@ -128,6 +132,12 @@ def _finish(submission_id, generation, *, verdict, rows, compile_output, passed=
         submission.max_time_ms = max((row.time_ms for row in rows), default=0)
         submission.max_memory_kb = max((row.memory_kb for row in rows), default=0)
         submission.exec_score = score
+        if score is not None:
+            problem = submission.problem
+            submission.final_score, submission.needs_review = final_score(
+                exec_score=score, marks=problem.marks, ai_weight_percent=problem.ai_weight_percent,
+                ai_score=submission.ai_score,
+            )
         submission.judged_at = timezone.now()
         submission.save()
         transaction.on_commit(lambda: after_judging(submission_id))
@@ -135,7 +145,12 @@ def _finish(submission_id, generation, *, verdict, rows, compile_output, passed=
 
 
 def after_judging(submission_id):
-    """Hook for work that follows judging (AI review is attached here in Phase 7)."""
+    """Queue the AI review for a finished Submit. The verdict and test score already stand."""
+    from aijudge.tasks import ai_review_submission
+
+    submission = Submission.objects.filter(pk=submission_id).only("kind", "verdict").first()
+    if submission and submission.kind == Submission.Kind.SUBMIT and submission.verdict != Verdict.INTERNAL_ERROR:
+        ai_review_submission.delay(submission_id)
 
 
 @shared_task

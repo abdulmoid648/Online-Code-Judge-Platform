@@ -1,10 +1,11 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ assessment.title }}</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
 <body>
+{% include "partials/topbar.html" %}
 <main>
   <h1>{{ assessment.title }}</h1>
-  {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
   {% if active %}
     <p>Time left: <strong id="countdown" data-seconds="{{ attempt.seconds_left }}">{{ attempt.seconds_left }} s</strong> (deadline {{ attempt.deadline }}). When time runs out your latest saved code is submitted automatically, even if this page is closed.</p>
   {% else %}
@@ -12,16 +13,19 @@
   {% endif %}
   {% if assessment.description %}<p>{{ assessment.description|linebreaksbr }}</p>{% endif %}
   <table>
-    <thead><tr><th>#</th><th>Problem</th><th>Marks</th><th>Latest submission</th></tr></thead>
+    <thead><tr><th>#</th><th>Problem</th><th>Marks</th><th>Latest submission</th>{% if released %}<th>Score</th><th>Feedback</th>{% endif %}</tr></thead>
     <tbody>
-    {% for problem, latest in rows %}
+    {% for problem, latest, counted, ai in rows %}
       <tr><td>{{ forloop.counter }}</td>
         <td><a href="{% url 'assessments:solve' attempt.pk problem.pk %}">{{ problem.title }}</a></td>
         <td>{{ problem.marks }}</td>
-        <td>{% if latest %}{% if latest.in_progress %}{{ latest.get_status_display }}{% else %}{{ latest.get_verdict_display }} ({{ latest.passed_count }}/{{ latest.total_count }}){% endif %}{% else %}None{% endif %}</td></tr>
+        <td>{% if latest %}{% if latest.in_progress %}{{ latest.get_status_display }}{% else %}{{ latest.get_verdict_display }} ({{ latest.passed_count }}/{{ latest.total_count }}){% endif %}{% else %}None{% endif %}</td>
+        {% if released %}<td>{% if counted %}{{ counted.effective_score|default_if_none:"-" }}{% else %}0{% endif %}</td>
+        <td>{% if counted.feedback %}{{ counted.feedback|linebreaksbr }}{% endif %}{% if ai and ai.result %}<p>AI feedback: {{ ai.result.reasoning }}</p>{% endif %}</td>{% endif %}</tr>
     {% endfor %}
     </tbody>
   </table>
+  {% if released %}<p><strong>Total: {{ total }} / {{ max_total }}</strong></p>{% endif %}
   {% if active %}
   <form method="post" action="{% url 'assessments:finish' attempt.pk %}" onsubmit="return confirm('Finish the test now? You cannot change your answers afterwards.');">
     {% csrf_token %}<button type="submit">Finish test</button>
