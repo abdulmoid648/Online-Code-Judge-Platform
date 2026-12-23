@@ -569,7 +569,7 @@ class AccessControlAndLeakTests(ProblemTestMixin, TestCase):
         self.client.force_login(self.student)
         for url in (reverse("accounts:dashboard"), reverse("accounts:student_portal")):
             with self.subTest(url=url):
-                response = self.client.get(url)
+                response = self.client.get(url, follow=True)
                 self.assertEqual(response.status_code, 200)
                 self.assert_no_hidden_data(response)
 

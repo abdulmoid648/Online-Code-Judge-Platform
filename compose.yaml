@@ -14,7 +14,8 @@ services:
       retries: 10
   worker:
     build: .
-    command: celery -A config worker -l info
+    # -B runs the scheduler in the worker: it finalizes expired attempts every minute (no browser needed).
+    command: celery -A config worker -B -s /tmp/celerybeat-schedule -l info
     env_file: .env
     depends_on:
       db: { condition: service_healthy }

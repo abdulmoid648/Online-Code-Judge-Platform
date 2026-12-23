@@ -168,7 +168,7 @@ def teacher_portal(request):
 
 @role_required("student")
 def student_portal(request):
-    return render(request, "accounts/portal.html", {"title": "Student area"})
+    return redirect("assessments:student_home")
 
 
 @admin_required
