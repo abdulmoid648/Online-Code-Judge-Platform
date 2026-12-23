@@ -14,7 +14,7 @@ from assessments.models import Assessment, AssessmentProblem, Attempt, Integrity
 from assessments.services import MAX_EVENTS_PER_BATCH, MAX_EVENTS_PER_PROBLEM
 from problems.models import Problem
 from submissions.models import SimilarityMatch, Submission
-from submissions.similarity import check_assessment, similarity, tokenize
+from submissions.similarity import MIN_TOKENS, check_assessment, similarity, tokenize
 
 User = get_user_model()
 PASSWORD = "Strong-Password-473!"
@@ -46,6 +46,19 @@ print(sum(int(token) for token in data if int(token) % 2 == 0))
 """
 
 
+ORIGINAL_JS = """
+const lines = require("fs").readFileSync(0, "utf8").trim().split(" ");
+function solve(numbers) {
+  let total = 0;
+  for (const value of numbers) {
+    if (value % 2 === 0) { total += value; }
+  }
+  return total;
+}
+console.log(solve(lines.map(Number)));
+"""
+
+
 class SimilarityFunctionTests(SimpleTestCase):
     def test_renamed_and_reformatted_copy_scores_high(self):
         self.assertGreaterEqual(similarity(ORIGINAL, RENAMED, "python"), 0.9)
@@ -59,6 +72,21 @@ class SimilarityFunctionTests(SimpleTestCase):
 
     def test_empty_code_is_not_similar(self):
         self.assertEqual(similarity("", "", "python"), 0.0)
+
+    def test_short_programs_are_not_compared(self):
+        # Two independent answers to "sum of two numbers" are token-identical; that is not copying.
+        short = "a, b = map(int, input().split())\nprint(a + b)\n"
+        self.assertLess(len(tokenize(short, "python")), MIN_TOKENS)
+        self.assertEqual(similarity(short, "x, y = map(int, input().split())\nprint(x + y)\n", "python"), 0.0)
+
+    def test_comment_markers_inside_strings_do_not_hide_code(self):
+        copied = ORIGINAL_JS.replace("function solve", 'const open = "/*";\nfunction solve').replace(
+            "console.log", 'const close = "*/";\nconsole.log')
+        self.assertGreaterEqual(similarity(ORIGINAL_JS, copied, "javascript"), 0.85)
+        self.assertIn("for", tokenize('const s = "/*"; for (;;) {} const e = "*/";', "javascript"))
+
+    def test_quotes_inside_comments_do_not_start_strings(self):
+        self.assertEqual(tokenize("// it's fine\nint x;", "cpp"), ["int", "ID", ";"])
 
 
 class _Fixture(TestCase):
@@ -191,6 +219,13 @@ class IntegrityEventTests(_Fixture):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.students[0])
         self.assertEqual(self.post([{"kind": "blur"}], client=client).status_code, 403)
+
+    def test_solve_page_tells_students_what_is_recorded(self):
+        self.client.force_login(self.students[0])
+        page = self.client.get(reverse("assessments:solve", args=[self.attempts[0].pk, self.problem.pk]))
+        self.assertContains(page, "Integrity notice:")
+        self.assertContains(page, "how often you paste into the editor")
+        self.assertContains(page, "when you leave or return to this page")
 
     def test_judge_sees_summary_but_student_pages_do_not(self):
         submission = self.submit(self.attempts[0], ORIGINAL)

@@ -38,21 +38,24 @@ KEYWORDS = {
     },
 }
 
-_COMMENTS = {
-    "python": re.compile(r"#[^\n]*"),
-    "cpp": re.compile(r"//[^\n]*|/\*.*?\*/", re.DOTALL),
-    "javascript": re.compile(r"//[^\n]*|/\*.*?\*/", re.DOTALL),
-}
-_STRING = re.compile(r"\"\"\".*?\"\"\"|'''.*?'''|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`",
-                     re.DOTALL)
+_STRINGS = r"\"\"\".*?\"\"\"|'''.*?'''|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`"
+_COMMENTS = {"python": r"#[^\n]*", "cpp": r"//[^\n]*|/\*.*?\*/", "javascript": r"//[^\n]*|/\*.*?\*/"}
+# Strings and comments are matched in one left-to-right pass, so whichever starts first wins:
+# a "/*" inside a string can't start a comment, and a quote inside a comment can't start a string.
+_STRIP = {language: re.compile(f"(?P<string>{_STRINGS})|(?P<comment>{comment})", re.DOTALL)
+          for language, comment in _COMMENTS.items()}
 _TOKEN = re.compile(r"[A-Za-z_]\w*|\d+(?:\.\d+)?|==|!=|<=|>=|\+\+|--|&&|\|\||<<|>>|//|\*\*|->|\S")
+MIN_TOKENS = 25  # shorter programs are too generic to compare: independent answers look the same
+
+
+def _strip(match):
+    return " STR " if match.group("string") is not None else " "
 
 
 def tokenize(code, language):
     """Return the normalised token list for ``code``."""
     code = (code or "")[:MAX_CODE_CHARS]
-    code = _COMMENTS.get(language, _COMMENTS["cpp"]).sub(" ", code)
-    code = _STRING.sub(" STR ", code)
+    code = _STRIP.get(language, _STRIP["cpp"]).sub(_strip, code)
     keywords = KEYWORDS.get(language, set())
     tokens = []
     for token in _TOKEN.findall(code):
@@ -70,8 +73,8 @@ def tokenize(code, language):
 def similarity(code_a, code_b, language):
     """Similarity from 0 to 1 of two programs in the same language."""
     tokens_a, tokens_b = tokenize(code_a, language), tokenize(code_b, language)
-    if not tokens_a or not tokens_b:
-        return 0.0
+    if len(tokens_a) < MIN_TOKENS or len(tokens_b) < MIN_TOKENS:
+        return 0.0  # too short to tell copying from the one obvious solution
     return difflib.SequenceMatcher(None, tokens_a, tokens_b, autojunk=False).ratio()
 
 

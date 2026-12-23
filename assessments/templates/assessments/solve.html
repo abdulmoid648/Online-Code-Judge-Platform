@@ -18,6 +18,7 @@
   .left { border-right: 1px solid #ccc; }
   .right { display: flex; flex-direction: column; gap: .5rem; }
   .right > * { flex-shrink: 0; }
+  .integrity-notice { margin: 0; padding: .5rem .75rem; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; font-size: .88rem; }
   .CodeMirror, #code { height: 45vh; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
   #code { width: 100%; font-family: monospace; }
   pre { background: #f5f5f5; padding: .5rem; white-space: pre-wrap; word-break: break-word; }
@@ -49,6 +50,7 @@
     {% endfor %}
   </section>
   <section class="pane right">
+    <p class="integrity-notice" role="note"><strong>Integrity notice:</strong> while you work on this page, your teacher can see how often you paste into the editor (and how many characters, not what you pasted) and when you leave or return to this page. Your submitted code may also be compared with other students' code.</p>
     <div>
       <label>Language
         <select id="language" {% if not active %}disabled{% endif %}>

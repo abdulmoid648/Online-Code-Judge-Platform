@@ -8,7 +8,7 @@
   <h1>Similarity check: {{ assessment.title }}</h1>
   {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
   <p><a href="{% url 'submissions:assessment_list' assessment.pk %}">All submissions</a></p>
-  <p>Compares each student's counted submission with every other student's, per problem and language. Comments, formatting and names are ignored, so renamed copies still match. A match is evidence to review, not proof of cheating.</p>
+  <p>Compares each student's counted submission with every other student's, per problem and language. Comments, formatting and names are ignored, so renamed copies still match. Programs shorter than {{ min_tokens }} tokens are skipped, because short answers to simple problems look alike even when written independently. A match is evidence to review, not proof of cheating.</p>
   <form method="post">{% csrf_token %}
     <label>Threshold (%) <input type="number" name="threshold" min="50" max="100" value="{{ default_threshold }}"></label>
     <button type="submit">Run similarity check</button>

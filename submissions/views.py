@@ -20,7 +20,7 @@ from judge.verdicts import Verdict
 from submissions.emails import send_results_released
 from submissions.models import Submission
 from submissions.scoring import pick_counted
-from submissions.similarity import DEFAULT_THRESHOLD
+from submissions.similarity import DEFAULT_THRESHOLD, MIN_TOKENS
 from submissions.tasks import check_similarity, enqueue_judging
 
 teacher_or_admin = role_required("teacher", "admin")
@@ -264,5 +264,5 @@ def similarity(request, pk):
         selected = matches.filter(pk=int(request.GET["match"])).first()
     return render(request, "submissions/similarity.html", {
         "assessment": assessment, "matches": matches, "selected": selected,
-        "default_threshold": round(DEFAULT_THRESHOLD * 100),
+        "default_threshold": round(DEFAULT_THRESHOLD * 100), "min_tokens": MIN_TOKENS,
     })
