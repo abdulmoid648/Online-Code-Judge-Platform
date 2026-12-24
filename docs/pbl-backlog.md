@@ -1,6 +1,6 @@
 # PBL backlog (prioritized)
 
-**Date:** 2026-12-24 (revision 2, after an independent review). Built from [`pbl-audit.md`](pbl-audit.md) revision 2: every row there that is Partial, Unverified or Missing appears below at least once.
+**Date:** 2026-12-24 (revision 3, after Ali's review of PR #11). Built from [`pbl-audit.md`](pbl-audit.md) revision 3: every row there that is Partial, Unverified or Missing appears below at least once.
 
 ## Ownership
 
@@ -64,10 +64,11 @@ These are required by the PBL and missing or defective, or they are required del
 | B26 | **Friendly 404, 403 and 500 pages, and a `LOGGING` configuration with levels** | 4.5, 4.6 | Proposed: Ali (not agreed) | 1.5 h | `final/errors-logging` | With `DEBUG=False`, the custom templates render and show no stack trace; log lines carry the level and logger name | Automated test passed; Runtime Docker test passed (`docker compose logs`) |
 | B27 | **Multi-stage web Dockerfile**, still non-root | 5.1 | Proposed: Abdul Moied (not agreed) | 1 h | `final/multistage-docker` | The image builds; `whoami` is not root; the full test suite passes in the new image | CI passed; Runtime Docker test passed |
 | B28 | **Seed modes**: essentials only versus demo data; demo accounts only on request | 5.7, 5.8 | Proposed: Abdul Moied (not agreed) | 2 h | `final/seed-modes` | The essentials mode creates the admin and settings only; demo users only with the demo flag; a missing admin password refuses in every mode (with a test); both modes are safe to run twice | Automated test passed; Runtime Docker test passed |
-| B29 | **Fullscreen-exit event** in the integrity log, with the notice updated | 3.8.1, 3.8.2 | Abdul Moied (agreed, integrity) | 1 h | `final/integrity-fullscreen` | The API accepts the new kind; the teacher activity table counts it; the notice mentions it; no student page shows the counts | Automated test passed; Browser test passed |
+| B29 | **Window focus loss and fullscreen exit** in the integrity log, with the notice updated | 3.8.1, 3.8.2 | Abdul Moied (agreed, integrity) | 1.5 h | `final/integrity-focus-fullscreen` | `solve.js` records `window` `blur` and `focus` (clicking into another window while the page stays visible) as kinds separate from `visibilitychange`, plus fullscreen exit. Tests: the API accepts each new kind and rejects unknown kinds; the per-batch and per-problem limits still apply; the teacher activity table counts each kind; the notice names both; no student page or API shows the counts | Automated test passed; CI passed; Browser test passed (clicking into another window and leaving fullscreen each appear in the teacher's table) |
 | B30 | **Optional penalty per wrong attempt** (the platform must offer it) | 3.5.3 | Proposed: Ali (not agreed) | 1.5 h | `final/attempt-penalty` | With a penalty set, the score drops per earlier wrong attempt and never goes below 0; off by default; IE attempts never count as wrong (see B1) | Automated test passed |
 | B31 | **`.env.example` lists every setting** | 5.3 | Proposed: Ali (not agreed) | 0.5 h | `final/env-example` | A test or CI check lists every `os.getenv` key in the code and fails if one is missing from `.env.example` (currently `DEMO_ALLOW_SEED` and four `RUNNER_*` keys) | Automated test passed; CI passed |
 | B32 | **Deliverables checklist** for submission | 9.1–9.8 | Proposed: both (not agreed) | 1 h | none (evidence only) | Each of the eight PBL deliverables has a link or attachment: repo, README, seed, test suite and coverage and test-case document, a CI run link, the AI log, the report with ZAP and simulation reports, the demo script | All the evidence above, dated |
+| B33 | **Add the missing AI usage log entries**: the live AI-judge run (2026-12-16), the parser fix `5cbade4` (2026-12-16) and the PR #9 review fixes (2026-12-23) | 1.7, 7.1, 9.6 | Proposed: Abdul Moied, whose sessions these were (not agreed) | 1 h | `final/ai-log-entries` | Each entry has the log's required fields, written from the session record, the commits and the PR reviews only: the real date, tool, task and prompt summary, output, what was wrong and how it was found, and the correction. Nothing invented; anything not recorded is marked "not recorded". The entry count in the audit is updated to match | The log entries themselves, each traceable to a commit, a PR or a dated session |
 
 ### B8 acceptance (simulation test, PBL 6.11)
 
@@ -103,7 +104,7 @@ These are required by the PBL and missing or defective, or they are required del
 
 - **Three to five pages**, with one section for each of 8.1–8.7.
 - **Fairness:** the B13 results, with the agreement rate per style.
-- **Test-case reliability:** the 2026-12-18 assistant failure and its fix, and why expected outputs come from the reference solution.
+- **Test-case reliability:** the assistant failure (2026-12-16, about 22:29–22:35 +0500) and its fix `5cbade4` (2026-12-16 22:36 +0500), and why expected outputs come from the reference solution.
 - **Transparency and oversight:** the B3 notice, the disagreement flag (V10) and teacher overrides.
 - **Privacy:** the exact prompt fields, with one redacted sample prompt, and the test that keeps hidden data out.
 - **Academic integrity:** the limits on hints (if built), on AI feedback and on monitoring.
@@ -132,7 +133,7 @@ The code exists, but the audit has no evidence beyond reading it, or the earlier
 |---|---|---|---|---|---|---|---|
 | V1 | **Browser check of integrity**: two students submit near-identical code, run the similarity check, compare side by side, view activity counts, see the notice | 3.8.1, 3.8.2, similarity | Abdul Moied (agreed, integrity) | 0.5 h | none (evidence only) | The match appears above the threshold; paste, blur and focus counts appear on the teacher's submission page; nothing of this appears to the student | Browser test passed (screenshots, dated) |
 | V2 | **Live re-check of the AI test-case assistant** after the parser fix `5cbade4` | 3.6.4, 8.2 | Proposed: Abdul Moied, who ran the failing check (not agreed) | 0.5 h | none (evidence only) | With the local model, "Suggest" returns inputs; outputs come from the reference solution; the teacher approves | Runtime Docker test passed; Browser test passed |
-| V3 | **Audit log tests** for recorded events (login, account change, release, override, rejudge) | 2.8 | Proposed: Abdul Moied (not agreed) | 1 h | `final/audit-log-tests` | Each action creates one `AuditEvent` with actor, target and action; visible to admin only | Automated test passed; Browser test passed (Django admin list) |
+| V3 | **Audit log tests for release, override and rejudge** (login, account change, email verification, password reset and CSV import are already tested in `accounts/tests.py`) | 2.8 | Proposed: Abdul Moied (not agreed) | 1 h | `final/audit-log-tests` | Releasing results, overriding a mark, rejudging one submission and rejudging a whole problem each create exactly one `AuditEvent` with the right actor, target and action; the log is visible to admin only | Automated test passed; Browser test passed (Django admin list) |
 | V4 | **AI feedback shown to students after release**, when allowed | 3.5.6 | Proposed: Ali (not agreed) | 1 h | `final/ai-feedback-tests` | The student sees AI feedback only when released and `show_ai_feedback` is on; the raw response is never shown | Automated test passed |
 | V5 | **Prompt-injection behaviour test**, mocked and live | 3.6.9 | Proposed: Abdul Moied (not agreed) | 1.5 h | `final/injection-tests` | A mocked model that obeys the injection is still validated or flagged; a live run with injection comments does not give full marks to wrong code | Automated test passed; Runtime Docker test passed (live run logged, dated) |
 | V6 | **Time zone shown correctly** in the forms | 2.10 | Ali (agreed, time zone) | 0.5 h | none (evidence only) | A test created at 10:00 Asia/Karachi opens at 10:00 local time on the student side | Browser test passed |
@@ -149,6 +150,10 @@ The code exists, but the audit has no evidence beyond reading it, or the earlier
 | V17 | **README troubleshooting section and a fresh-clone run on another machine** | 5.14, 9.2 | Proposed: Ali, using his own clone (not agreed) | 1 h | `final/readme-troubleshooting` | The README steps alone take a fresh clone to a seeded, working stack | Runtime Docker test passed (on Ali's machine, dated) |
 | V18 | **AI tool comparison and prompt evolution moved into the repository** | 7.3, 7.4, 9.6 | Proposed: Abdul Moied, who wrote them (not agreed) | 1 h | `final/ai-docs` | Both sections are in `docs/` with real results only, matching the Assignment 2 report and its dates | Runtime Docker test passed (results recorded 2026-12-16) |
 | V19 | **Live demo rehearsal**, including malicious code contained and a released score seen as a student | 9.8, 2.19 | Proposed: both (not agreed) | 1 h | none (evidence only) | The full demo script runs end to end on a fresh seed without errors | Browser test passed |
+| V20 | **Retry and stuck-job recovery tests** | 3.4.8, 3.4.11 | Proposed: Ali, with V15 (not agreed) | 1.5 h | `final/retry-recovery-tests` | Tests run with eager mode off for the task under test (or call the task and assert it raises Celery's `Retry`): a runner outage retries with backoff up to `MAX_RUNNER_RETRIES`, then gives IE without a score; `requeue_stuck_submissions` re-queues queued or running submissions older than the cutoff exactly once and leaves fresh and finished ones alone. Each test fails when the retry or the requeue is removed | Automated test passed; CI passed |
+| V21 | **Admin access tests for tests and submissions** | 2.7 | Proposed: Ali (not agreed) | 1 h | `final/admin-access-tests` | An admin can list and open every test (assessment) and every student's submissions, including ones owned by other teachers; a teacher still gets 404 for another teacher's test | Automated test passed; CI passed |
+| V22 | **Whole-problem rejudge test** | 2.13 | Proposed: Abdul Moied (not agreed) | 0.5 h | `final/rejudge-problem-test` | `rejudge_problem` starts a new generation for every submission of the problem, leaves other problems alone, is owner and admin only, and is audited (V3) | Automated test passed; CI passed |
+| V23 | **Flag on hard-coded code that passes every test** | 3.6.3 | Proposed: Abdul Moied, with V10 (not agreed) | 1 h | `final/ai-flag-accepted-tests` | Mocked: an Accepted submission whose AI review sets `hard_coded` is flagged for review and shown to the teacher. Live: a solution that special-cases every test input (so it gets AC) is run through the judge, and the result is recorded as it is, flagged or not | Automated test passed; CI passed; Runtime Docker test passed (live run, dated, model and prompt version recorded) |
 
 ## 3. Lower-priority improvements
 
@@ -170,7 +175,7 @@ Note: in the approved plan, the leaderboard was Abdul Moied's next task. It is n
 
 | Owner | Agreed items | Proposed items (not agreed) | Total if the proposals are accepted |
 |---|---|---|---|
-| Abdul Moied | 9.5 h (B4, B5, B29, V1, L1) | 44 h | 53.5 h |
-| Ali | 20.5 h (B7, B8, B9, V6, V12, L2) | 33.5 h | 54 h |
+| Abdul Moied | 10 h (B4, B5, B29, V1, L1) | 46.5 h | 56.5 h |
+| Ali | 20.5 h (B7, B8, B9, V6, V12, L2) | 36 h | 56.5 h |
 
 The proposed hours count half of each shared item (B14, B32, V11, V19, L5) for each member.

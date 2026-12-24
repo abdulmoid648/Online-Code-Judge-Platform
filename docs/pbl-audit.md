@@ -1,6 +1,6 @@
 # PBL requirements audit
 
-**Date:** 2026-12-24 (revision 2, after an independent review of revision 1). **Source of requirements:** the instructor's `PBL.docx` (Online Code Judge Platform). **Repository state:** `main` at `a5597d1` (PR #9 merged).
+**Date:** 2026-12-24 (revision 3: revision 2 corrected after Ali's review of PR #11). **Source of requirements:** the instructor's `PBL.docx` (Online Code Judge Platform). **Repository state:** `main` at `a5597d1` (PR #9 merged).
 
 This audit checks every PBL requirement against the repository and against evidence that has actually been produced.
 
@@ -25,13 +25,13 @@ This audit checks every PBL requirement against the repository and against evide
   - seed run twice by Abdul Moied, 2026-12-16, and by Ali (date not recorded);
   - `/health` check;
   - live AI-judge run with `llama3.2:1b`, 2026-12-16.
-- **Browser test passed**: checked by hand in a browser by Abdul Moied. Previous verification: a click-through on 2026-12-16 and problem create and publish on 2026-12-18.
+- **Browser test passed**: checked by hand in a browser by Abdul Moied. Previous verification: a click-through and problem create and publish, both on 2026-12-16 (dates are in Pakistan time, +0500; revision 2 wrongly dated the problem check 2026-12-18).
 - **CI passed**: the GitHub Actions workflow (lint, Django checks, `docker compose up --wait`, full test suite, `/health`, restart check) was green on the PR that merged it (latest: PR #9).
 - **Evidence missing**: nothing has been produced yet.
 
 A requirement may carry several labels. An item with only **Code inspected** is at most **Unverified**.
 
-One exception, stated openly: for process and documentation requirements (1.1, 1.6, 1.7, 7.1, 7.2, 9.1, 9.6) the deliverable *is* the document or the Git history. Inspecting it is the verification, so **Code inspected** is enough for them to count as Complete.
+One exception, stated openly: for process and documentation requirements (1.1, 1.6, 1.7, 7.1, 7.2, 9.1, 9.6) the deliverable *is* the document or the Git history. Inspecting it is the verification, so **Code inspected** is enough for them to count as Complete, but only when the inspection shows the requirement is actually met.
 
 ---
 
@@ -44,8 +44,8 @@ One exception, stated openly: for process and documentation requirements (1.1, 1
 | 1.3 | Whole system starts with `docker compose up`, only Docker on the host | Complete | Runtime Docker test passed (2026-12-16); CI passed (`up --wait`) |
 | 1.4 | Execution self-hosted, no public compiler | Complete | Code inspected; Runtime Docker test passed (sandbox smoke test 2026-12-16) |
 | 1.5 | Option A own sandboxed runner, or B documented and tested | Complete | Runtime Docker test passed (2026-12-16); Automated test passed (`judge/tests_engine.py`, 2026-12-23) |
-| 1.6 | Git with commits from every member, branches and PRs | Complete | Code inspected (GitHub): PRs #1–#10; Ali authored #8 and #10 and reviewed #6 and #9 |
-| 1.7 | Every significant AI use logged | Complete | Code inspected (`docs/AI_USAGE_LOG.md`, 20 entries) |
+| 1.6 | Git with commits from every member, branches and PRs | Complete | Code inspected (GitHub, 2026-12-24): PRs #1–#11 on feature branches; commits from both members. Ali authored PRs #8 and #10, which were merged without a review. Ali submitted formal reviews on PR #7 (comment) and PR #9 (changes requested, then approved); on PR #6 he left a comment, not a review. The PBL asks for commits, branches and PRs, not reviews, so the status stays Complete |
+| 1.7 | Every significant AI use logged | Partial | Code inspected (2026-12-24): `docs/AI_USAGE_LOG.md` has **13 entries** (revision 2 wrongly said 20). Not logged: the live AI-judge run with `llama3.2:1b` (2026-12-16), the assistant parser fix `5cbade4` (2026-12-16), and the fixes made after Ali's review of PR #9 (2026-12-23) |
 | 1.8 | No secrets in the repo; `.env.example` | Partial | Code inspected (`.env` and course files gitignored). **Evidence missing:** no secret scan has been run (gitleaks is planned in CI scanning) |
 
 ## 2. Roles
@@ -58,13 +58,13 @@ One exception, stated openly: for process and documentation requirements (1.1, 1
 | 2.4 | Admin bulk-imports students from CSV | Complete | Automated test passed (`accounts/tests.py`, 2026-12-23). Not tried in the browser |
 | 2.5 | Admin controls platform settings: enabled languages, max time and memory limits, AI on or off, email settings | Partial | Code inspected: these are environment variables only; **no settings page or model** |
 | 2.6 | Admin monitors queued, running and failed submissions, worker status, runner health | Partial | Browser test passed (queue page, 2026-12-16). Gap: there is no "failed" status (platform faults end as the Internal Error verdict) |
-| 2.7 | Admin views all problems, tests and submissions | Complete | Automated test passed (admin access in problem and submission tests, 2026-12-23) |
-| 2.8 | Admin views an audit log (logins, account changes, releases, overrides, rejudges) | Unverified | Code inspected (`AuditEvent` in Django admin; events recorded in views). **Evidence missing:** no test of the log contents and no browser check |
-| 2.9 | Teacher creates, edits, publishes and archives problems with public and hidden cases | Complete | Automated test passed (2026-12-23); Browser test passed (2026-12-18) |
+| 2.7 | Admin views all problems, tests and submissions | Partial | Problems: Automated test passed (`test_admin_can_review_and_manage_problem_bank`, `test_owner_and_admin_see_hidden_cases`, 2026-12-23); the admin-only queue page is also tested. **Evidence missing:** no test that an admin can view every test (assessment) or every student's submissions |
+| 2.8 | Admin views an audit log (logins, account changes, releases, overrides, rejudges) | Partial | Automated test passed (`accounts/tests.py`, 2026-12-23): login succeeded and failed, email verified, password reset, account created, updated, deactivated and deleted, and students imported from CSV. Code inspected: events are viewed in the Django admin. **Evidence missing:** no test of the release, override and rejudge events, and no browser check of the admin list |
+| 2.9 | Teacher creates, edits, publishes and archives problems with public and hidden cases | Complete | Automated test passed (2026-12-23); Browser test passed (create and publish, 2026-12-16) |
 | 2.10 | Teacher creates a test: problems, window, duration, languages, submission limits, scoring mode, access code and password, assignment | Complete | Automated test passed (`assessments/tests.py` and the time zone test from PR #10, 2026-12-23) |
 | 2.11 | Teacher views all submissions with code, verdict, per-case results, AI assessment; staff see hidden details | Complete | Automated test passed (2026-12-23); Browser test passed (2026-12-16) |
 | 2.12 | Teacher sees students' unsubmitted drafts during and after a test | Missing | Code inspected: no staff view of `Draft` |
-| 2.13 | Teacher rejudges a submission or a whole problem | Complete | Automated test passed (`test_rejudge_starts_a_new_generation`, 2026-12-23). Not tried in the browser |
+| 2.13 | Teacher rejudges a submission or a whole problem | Partial | One submission: Automated test passed (`test_rejudge_starts_a_new_generation`, 2026-12-23). **Evidence missing:** no test of `rejudge_problem` (a whole problem), and neither was tried in the browser |
 | 2.14 | Teacher overrides marks and writes feedback | Complete | Automated test passed (2026-12-23); Browser test passed (override to 90, 2026-12-16) |
 | 2.15 | Teacher decides when results and standings are released | Partial | Results: Automated test passed (2026-12-23), Browser test passed (2026-12-16). Standings exist only with the optional leaderboard (3.5.8), so this gap is **non-blocking** |
 | 2.16 | Teacher exports results to CSV | Missing | Code inspected: only test cases can be exported |
@@ -84,16 +84,16 @@ One exception, stated openly: for process and documentation requirements (1.1, 1
 
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
-| 3.2.1 | Problem fields: title, Markdown statement, I/O format, constraints, difficulty, tags, limits, marks, starter code per language, status | Complete | Automated test passed (2026-12-23); Browser test passed (2026-12-18) |
+| 3.2.1 | Problem fields: title, Markdown statement, I/O format, constraints, difficulty, tags, limits, marks, starter code per language, status | Complete | Automated test passed (2026-12-23); Browser test passed (2026-12-16) |
 | 3.2.2 | At least two public cases, visible in the solve view | Complete | Automated test passed (publish gate, 2026-12-23); Browser test passed (2026-12-16) |
 | 3.2.3 | Hidden cases never reach a student: API, page source, JS, errors, logs, sandbox files | Complete | Automated test passed (`submissions/tests_leak.py`, `tests_integrity.py`, 2026-12-23); Runtime Docker test passed (sandbox gets input through stdin only, 2026-12-16); Browser test passed (hidden rows show the verdict only, 2026-12-16). See 6.4 for the coverage gap in the leak test |
 | 3.2.4 | At least eight hidden cases per problem, incl. edge and **maximum-size inputs** | Partial | Eight hidden cases: Automated test passed (publish gate requires 2 + 8, 2026-12-23). Maximum size, Code inspected (2026-12-24): in `assessments/seed_problems.py`, `max-list` and `sort-numbers` go up to n = 20,000 against a stated limit of 10^5, and `word-count` reaches about 80,000 characters against 10^5. The other seven problems reach their stated maximum |
 | 3.2.5 | stdin and stdout only | Complete | Runtime Docker test passed (2026-12-16) |
 | 3.2.6 | Comparison modes: exact, trailing whitespace (default), token, float tolerance | Complete | Automated test passed (`problems/tests.py`, 2026-12-23) |
 | 3.2.7 | Weight per case; judge chooses whether public cases count | Complete | Automated test passed (`submissions/tests.py` scoring, 2026-12-23) |
-| 3.2.8 | Cases added one by one or in bulk (zip, JSON, CSV) | Complete | Automated test passed (2026-12-23); single case Browser test passed (2026-12-18) |
-| 3.2.9 | Reference solution must pass every case within limits before publishing | Complete | Automated test passed (real-runner publish tests, 2026-12-23); Browser test passed (2026-12-18) |
-| 3.2.10 | Reusable question bank | Complete | Automated test passed (2026-12-23); Browser test passed (filters, 2026-12-18) |
+| 3.2.8 | Cases added one by one or in bulk (zip, JSON, CSV) | Complete | Automated test passed (2026-12-23); single case Browser test passed (2026-12-16) |
+| 3.2.9 | Reference solution must pass every case within limits before publishing | Complete | Automated test passed (real-runner publish tests, 2026-12-23); Browser test passed (2026-12-16) |
+| 3.2.10 | Reusable question bank | Complete | Automated test passed (2026-12-23); Runtime Docker test passed (2026-12-18: after the filters were reported as broken, each filter was queried as judge1 against the running stack and returned the expected problems; the empty browser result had been correct for the filters chosen). No confirming browser check is recorded |
 
 ## 3.3 Student solve view
 
@@ -120,10 +120,10 @@ One exception, stated openly: for process and documentation requirements (1.1, 1
 | 3.4.5 | Sandbox: fresh container, no network, non-root, read-only root with tmpfs, limits, capabilities dropped, no host, DB, secrets or case files, removed after run | Complete | Runtime Docker test passed (smoke test, 2026-12-16: uid 65534, read-only, network blocked, no socket or `.env`, 0 leftover containers); Automated test passed (malicious tests, 2026-12-23) |
 | 3.4.6 | Hidden inputs and expected outputs never inside the sandbox | Complete | Runtime Docker test passed (input never written to `/tmp`, 2026-12-16); Automated test passed (`test_runner_never_receives_expected_outputs`, 2026-12-23) |
 | 3.4.7 | Web app has no Docker socket; runner risk documented | Partial | Code inspected (only `runner` mounts the socket). **Evidence missing:** the risk write-up belongs in the report (8.6), which is not written |
-| 3.4.8 | Workers: configurable concurrency, retries, stuck-job recovery, no lost submissions on restart | Partial | Retries and recovery: Automated test passed (2026-12-23). Concurrency: Code inspected, the Celery default, not configurable through env. Restart survival: CI passed (database restart check), not with submissions in flight |
+| 3.4.8 | Workers: configurable concurrency, retries, stuck-job recovery, no lost submissions on restart | Partial | Retries and recovery: Code inspected (2026-12-24): `judge_submission` retries `RunnerUnavailable`, and `requeue_stuck_submissions` re-queues stuck work. **Evidence missing:** tests run Celery eagerly (`CELERY_TASK_ALWAYS_EAGER = TESTING`), so the retry branch is never exercised (`test_compile_error_and_runner_failure` covers only the final Internal Error), and no test calls `requeue_stuck_submissions`. Revision 2 wrongly said these tests passed. Concurrency: Code inspected, the Celery default, not configurable through env. Restart survival: CI passed (database restart check), not with submissions in flight |
 | 3.4.9 | Heavy load slows judging, does not crash the site | Unverified | **Evidence missing** (needs the simulation test, 6.11) |
 | 3.4.10 | Per problem: stop at the first failed case or run all | Missing | Code inspected |
-| 3.4.11 | **Defect:** Internal Error is scored against the student and not retried | Partial | Code inspected (2026-12-24), `submissions/tasks.py` `judge_submission`. The whole-runner outage path works: it retries `RunnerUnavailable` up to `MAX_RUNNER_RETRIES`, then gives IE without a score (Automated test passed, 2026-12-23). Three gaps: **(a)** when the runner reports `internal_error` for some cases only, those cases are not retried; they count as failed in `execution_score`, so the student loses marks for a platform fault, and the overall verdict is the first non-AC case, which may be WA; **(b)** when every case is IE, `exec_score` and `final_score` stay empty, the gradebook counts the submission as 0, and nothing re-judges it automatically; **(c)** `zip(cases, batch.runs, strict=False)` silently drops cases when the runner returns fewer results than cases, so a short batch is scored on the cases that ran. **Evidence missing:** no test of (a), (b) or (c) |
+| 3.4.11 | **Defect:** Internal Error is scored against the student and not retried | Partial | Code inspected (2026-12-24), `submissions/tasks.py` `judge_submission`. For a whole-runner outage the code retries `RunnerUnavailable` up to `MAX_RUNNER_RETRIES`, then gives IE without a score. Only that final IE result has a test (`test_compile_error_and_runner_failure`, Automated test passed, 2026-12-23); because tests run Celery eagerly, **the retry itself has no test evidence**. Three gaps: **(a)** when the runner reports `internal_error` for some cases only, those cases are not retried; they count as failed in `execution_score`, so the student loses marks for a platform fault, and the overall verdict is the first non-AC case, which may be WA; **(b)** when every case is IE, `exec_score` and `final_score` stay empty, the gradebook counts the submission as 0, and nothing re-judges it automatically; **(c)** `zip(cases, batch.runs, strict=False)` silently drops cases when the runner returns fewer results than cases, so a short batch is scored on the cases that ran. **Evidence missing:** no test of the retry, or of (a), (b) or (c) |
 
 ## 3.5 Scoring and results
 
@@ -145,8 +145,8 @@ One exception, stated openly: for process and documentation requirements (1.1, 1
 |---|---|---|---|
 | 3.6.1 | Background AI review with statement, constraints, marking notes, code, language, summary only | Complete | Automated test passed (`test_prompt_has_no_hidden_data_or_identity`, 2026-12-23); Runtime Docker test passed (live run, 2026-12-16) |
 | 3.6.2 | Structured JSON with all the required fields: assessment, score, reasoning, issues, time complexity, space complexity, quality notes, confidence | Partial | The AI output schema requires assessment, score, reasoning, issues, time complexity, space complexity, quality notes and confidence. The current implementation accepts incomplete responses and fills missing fields with defaults. Code inspected (2026-12-24): `validate()` in `aijudge/service.py` rejects only a missing or invalid `assessment` or `score`; a missing `reasoning`, `issues`, `complexity.time`, `complexity.space`, `quality_notes` or `confidence` becomes an empty value (confidence 0.5). Previous verification: Automated test passed (validation, 2026-12-23); Runtime Docker test passed (2026-12-16). See also 3.6.7 |
-| 3.6.3 | Looks for hard-coding, ignored constraints, inefficiency, cheating; flags even when tests pass | Complete | Automated test passed (mocked, 2026-12-23); Runtime Docker test passed (v3 flagged the hard-coded sample, 2026-12-16) |
-| 3.6.4 | AI test-case assistant: AI proposes inputs only, outputs from the reference solution, teacher approves | Partial | Automated test passed (2026-12-23). The Runtime Docker test **failed** on 2026-12-18 (0 inputs parsed); fixed in `5cbade4` with a unit test. **Live re-check: Evidence missing** |
+| 3.6.3 | Looks for hard-coding, ignored constraints, inefficiency, cheating; flags even when tests pass | Partial | Automated test passed (`test_hard_coded_flag_marks_for_review`, mocked, 2026-12-23), but the mocked submission is Wrong Answer. Runtime Docker test passed (v3 flagged the hard-coded sample, 2026-12-16), but that sample was Wrong Answer with 5 of 10 cases passed (seed run, 2026-12-16), so it did not pass every test. **Evidence missing:** no test or recorded run shows a flag on hard-coded code that passes every test case (Accepted) |
+| 3.6.4 | AI test-case assistant: AI proposes inputs only, outputs from the reference solution, teacher approves | Partial | Automated test passed (2026-12-23). The live run in the browser **failed** on 2026-12-16, about 22:29–22:35 +0500 (no inputs were parsed); it was fixed in `5cbade4` (2026-12-16 22:36 +0500) with a unit test. Revision 2 wrongly dated the failure 2026-12-18. **Live re-check: Evidence missing** |
 | 3.6.5 | AI hints with a limit and logging (**Optional**) | Missing | Evidence missing. Non-blocking. Planned: Ali (hints) |
 | 3.6.6 | Prompts designed with course techniques (CLEAR, few-shot, role) and versioned in the repo | Partial | Code inspected: versioned (`judge_v1`–`v3`, `suggest_v1`) with role and instructions; **no few-shot examples** |
 | 3.6.7 | Response validated (shape and values); retry on invalid; then unavailable | Partial | Retry and unavailable: Automated test passed (2026-12-23); Runtime Docker test passed (v3 invalid three times, then unavailable, 2026-12-16). **Validation is not strict**, Code inspected (2026-12-24), `validate()` in `aijudge/service.py`: a reply missing `reasoning`, `complexity`, `quality_notes` or `confidence` is accepted, with defaults filled in (confidence 0.5); JSON embedded in surrounding prose is extracted and accepted (tested on purpose: `test_json_wrapped_in_prose_is_accepted`); unknown keys are ignored |
@@ -173,7 +173,7 @@ One exception, stated openly: for process and documentation requirements (1.1, 1
 
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
-| 3.8.1 | Record tab switches, focus loss, paste and fullscreen exit; show them to the judge | Partial | Automated test passed (`tests_integrity.py`, 22 tests, 2026-12-23); CI passed (PR #9). **Fullscreen exit: Missing.** Browser test: Evidence missing |
+| 3.8.1 | Record tab switches, focus loss, paste and fullscreen exit; show them to the judge | Partial | Tab switches and paste: Automated test passed (`tests_integrity.py`, 22 tests, 2026-12-23); CI passed (PR #9). Code inspected (2026-12-24): `solve.js` listens only to `visibilitychange`, so it records the page being hidden or shown (logged as "blur" and "focus"). Two gaps: **window focus loss is not recorded** (no `window` `blur` or `focus` listener, so clicking into another window beside the test page goes unnoticed), and **fullscreen exit is Missing**. Browser test: Evidence missing |
 | 3.8.2 | Students told clearly | Complete | Automated test passed (notice on the solve page, 2026-12-23). Browser test: Evidence missing. Must be extended when fullscreen monitoring is added |
 | (extra) | Code similarity between students | Complete | Automated test passed (2026-12-23); CI passed (PR #9). Browser test: Evidence missing |
 
@@ -234,8 +234,8 @@ One exception, stated openly: for process and documentation requirements (1.1, 1
 
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
-| 7.1 | Running AI log with the required fields | Complete | Code inspected (`docs/AI_USAGE_LOG.md`) |
-| 7.2 | At least five real AI mistakes, detected and fixed | Complete | Code inspected: log entries (runner hang, fake runner, throttle bypass, memory-bomb test, assistant parser, grouping query, and others) |
+| 7.1 | Running AI log with the required fields | Partial | Code inspected (2026-12-24): `docs/AI_USAGE_LOG.md` has 13 entries with the required fields (date, tool, task and prompt, output, defect and detection, correction). It is not kept up to date: the live AI-judge run (2026-12-16), the parser fix `5cbade4` (2026-12-16) and the PR #9 review fixes (2026-12-23) are missing (see 1.7) |
+| 7.2 | At least five real AI mistakes, detected and fixed | Complete | Code inspected (2026-12-24): at least nine log entries record a real AI defect with its detection and fix: admin sign-in bypassing the throttle (entry 3), the import position (5), stripped case text (6), the runner output-limit hang (8), the fake test runner (9), the seed code strings and the URL namespace (10), the unused `noqa` (11), the time zone (12) and the grouping query (13). Revision 2 also listed the assistant parser, which is not in the log |
 | 7.3 | Comparison of two AI tools on one task | Partial | Code inspected: done in the Assignment 2 report (7.4); not yet in the repository log |
 | 7.4 | AI judge prompt evolution with results | Partial | Runtime Docker test passed (live judge runs, 2026-12-16), written up in the Assignment 2 report (7.5); not yet in the repository |
 
@@ -246,7 +246,7 @@ A short report (three to five pages). Nothing has been written yet, so every row
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
 | 8.1 | Fairness: does the AI judge favour styles, languages, comment habits or verbose code? Test correct solutions in different styles and measure agreement with the test results | Missing | Evidence missing. No fairness experiment has been run |
-| 8.2 | Reliability of AI-generated test cases; why expected outputs come from the reference solution | Missing | Evidence missing. Source material: the failed 2026-12-18 assistant run and the `5cbade4` fix |
+| 8.2 | Reliability of AI-generated test cases; why expected outputs come from the reference solution | Missing | Evidence missing. Source material: the failed live assistant run (2026-12-16, about 22:29–22:35 +0500) and the `5cbade4` fix (2026-12-16 22:36 +0500) |
 | 8.3 | Transparency and oversight: AI is one input, students are told, disagreements flagged, teacher overrides everything | Missing | Evidence missing. Depends on 3.6.12 (no student notice yet) and 3.5.5 |
 | 8.4 | Privacy: exactly what is sent to the AI provider and how hidden data is kept out | Missing | Evidence missing. Source material: `test_prompt_has_no_hidden_data_or_identity` |
 | 8.5 | Academic integrity: how hints, AI feedback and monitoring are limited | Missing | Evidence missing |
@@ -263,7 +263,7 @@ A short report (three to five pages). Nothing has been written yet, so every row
 | 9.3 | Seed command and data: ten problems with full test sets and reference solutions, demo accounts, a ready test, sample submissions | Partial | Runtime Docker test passed (2026-12-16). The maximum-size gap is in 3.2.4, and essentials-only seeding in 5.7 |
 | 9.4 | Automated test suite, coverage report, test-case document | Partial | Test suite: Automated test passed (2026-12-23). **Coverage report and test-case document: Evidence missing** (6.13, 6.14) |
 | 9.5 | CI pipeline configuration and a link to a successful run | Complete | CI passed (PR #9) |
-| 9.6 | AI usage log | Complete | Code inspected (`docs/AI_USAGE_LOG.md`); the 7.3 and 7.4 parts are still Partial |
+| 9.6 | AI usage log | Partial | Code inspected (2026-12-24): the log exists with 13 entries, but entries are missing (1.7, 7.1) and the 7.3 and 7.4 parts are not in it yet |
 | 9.7 | Responsible AI and Security Report, with the ZAP and simulation reports attached | Missing | Evidence missing (section 8, 6.10, 6.11) |
 | 9.8 | Final live demo, including malicious code safely contained | Partial | Browser test passed (an infinite loop gave TLE, 2026-12-16). The demo itself has not been rehearsed |
 
@@ -271,9 +271,9 @@ A short report (three to five pages). Nothing has been written yet, so every row
 
 | Status | Count |
 |---|---|
-| Complete | 70 |
-| Partial | 46 |
-| Unverified | 6 |
+| Complete | 64 |
+| Partial | 53 |
+| Unverified | 5 |
 | Missing | 28 |
 | **Total** | **150** |
 
@@ -285,5 +285,15 @@ Two of the Missing rows are optional in the PBL and non-blocking: 3.5.8 (leaderb
 - 5.8 re-described: passwords are required in every mode.
 - Added: 3.4.11 (Internal Error defect), 3.6.12 (AI notice), 5.15 (production mode), and the full rows for sections 8 and 9.
 - Marked optional and non-blocking: the leaderboard and hints.
+
+**Changes from revision 2** (after Ali's review of PR #11, 2026-12-24; each point checked against the repository and Git history before it was changed):
+- Reclassified Complete → Partial: 1.7, 7.1, 9.6 (the AI log has 13 entries, not 20; three significant AI uses are not logged); 2.7 (admin access to tests and submissions untested); 2.13 (`rejudge_problem` untested); 3.6.3 (no flag shown on hard-coded code that passes every test).
+- Reclassified Unverified → Partial: 2.8 (login, account and CSV-import events are tested; release, override and rejudge are not).
+- Removed false "Automated test passed" claims: retries and stuck-job recovery in 3.4.8 and 3.4.11.
+- Corrected 1.6: Ali reviewed PRs #7 and #9; on #6 he only commented; #8 and #10 were merged without a review.
+- Corrected dates: the assistant failure in 3.6.4 and 8.2 was on 2026-12-16, before the `5cbade4` fix (2026-12-16 22:36 +0500), not 2026-12-18. The problem create and publish browser check (legend, 2.9, 3.2.1, 3.2.8, 3.2.9) was also on 2026-12-16, not 2026-12-18.
+- Corrected the evidence type in 3.2.10: the filters were checked against the running stack, not in the browser.
+- Corrected 7.2: the list of logged mistakes now names only entries that are in the log.
+- Added the window focus-loss gap to 3.8.1 alongside fullscreen exit.
 
 The prioritized backlog for the gaps is in [`pbl-backlog.md`](pbl-backlog.md).
