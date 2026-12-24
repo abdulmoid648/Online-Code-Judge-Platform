@@ -1,0 +1,15 @@
+[run]
+source = .
+# /app is read-only for the container user, so the data file lives in /tmp.
+data_file = /tmp/.coverage
+omit =
+    manage.py
+    */migrations/*
+    */tests*.py
+    # The sandbox runner runs in its own container, outside the Django process, so this report
+    # can't measure it. judge/tests_engine.py exercises it over HTTP.
+    runner/*
+
+[report]
+show_missing = True
+skip_empty = True
