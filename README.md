@@ -81,6 +81,14 @@ Every setting is listed in `.env.example`. `.env` is ignored by Git. Change `SEC
 
 `docker compose exec web python manage.py test` runs everything: comparison modes, verdict mapping, scoring, permissions, hidden-data leaks, AI response validation with a mocked LLM, the publish gate and engine checks against the real runner (Python, C++, JavaScript), deadline auto-submit, and the end-to-end journey. The latest saved output is in `docs/test-output/`.
 
+To measure coverage (settings in `.coveragerc`; the sandbox runner is a separate service and is not included):
+
+```powershell
+docker compose exec web sh -c "coverage run manage.py test && coverage report"
+```
+
+CI runs the same command, fails below 70% line coverage, and uploads the report as the `coverage-report` artifact.
+
 ## Documentation
 
 - `docs/requirements-traceability.md` - requirement-by-requirement status and evidence.
