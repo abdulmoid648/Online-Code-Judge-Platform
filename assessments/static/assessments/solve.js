@@ -189,6 +189,32 @@
     if (confirm("Submit this code for judging against all tests?")) { send("submit"); }
   });
 
+  // ------------------------------------------------------------ AI hints (only if the test allows them)
+  var hintButton = document.getElementById("hint-btn");
+  var hintBox = document.getElementById("hints");
+  function showHints(data) {
+    hintBox.replaceChildren();
+    var waiting = false;
+    data.hints.forEach(function (hint, index) {
+      waiting = waiting || hint.status === "pending";
+      var text = hint.status === "done" ? hint.text
+        : hint.status === "pending" ? "Writing a hint..." : "No hint could be written. This one was not counted.";
+      hintBox.appendChild(el("p", "Hint " + (index + 1) + ": " + text));
+    });
+    document.getElementById("hints-left").textContent = data.left;
+    hintButton.disabled = !cfg.active || waiting || data.left === 0;
+    if (waiting) { setTimeout(loadHints, 1500); }
+  }
+  function hintError(error) { hintBox.appendChild(el("p", error.message)); hintButton.disabled = !cfg.active; }
+  function loadHints() { get(cfg.urls.hints).then(showHints).catch(hintError); }
+  if (hintButton) {
+    hintButton.addEventListener("click", function () {
+      hintButton.disabled = true;
+      post(cfg.urls.hints, { language: language, code: getCode() }).then(showHints).catch(hintError);
+    });
+    loadHints();
+  }
+
   // ------------------------------------------------------------ history
   function loadHistory() {
     get(cfg.urls.history).then(function (data) {

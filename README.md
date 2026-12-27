@@ -73,6 +73,10 @@ docker compose exec ollama ollama pull qwen2.5-coder:1.5b
 
 Prompt templates are versioned in `aijudge/prompts/` (`judge_v1.md`, `judge_v2.md`, `judge_v3.md`; choose with `AI_JUDGE_PROMPT_VERSION`). The AI receives only the statement, constraints, marking notes, the code (emails removed) and an execution summary; it never receives hidden test data or the student's identity. Replies are schema-validated with up to two retries. With `AI_ENABLED=False` (the default) every submission is still judged and scored on its test cases.
 
+### AI hints
+
+A teacher can allow up to 20 AI hints per student in a test (**AI hints per student** on the test form; 0, the default, turns them off). The limit covers the whole test, not each problem. The model receives only the statement and the student's own code (emails removed), never the reference solution, marking notes or test cases, and a reply that contains code is refused. Every request is stored with the code at that moment, and the teacher sees it on the submission page. A hint that could not be written does not count. The rules are in `assessments/hints.py`, the prompt in `aijudge/prompts/hint_v1.md`.
+
 ## Configuration
 
 Every setting is listed in `.env.example`. `.env` is ignored by Git. Change `SECRET_KEY`, `RUNNER_TOKEN` and the demo passwords, and set `DEBUG=False`, before any shared deployment.

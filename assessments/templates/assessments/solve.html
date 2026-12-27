@@ -66,6 +66,14 @@
       <button type="button" id="submit-btn" {% if not active %}disabled{% endif %}>Submit (all tests)</button>
       <span>Submissions left: <span id="remaining">{{ remaining_submits }}</span></span>
     </div>
+    {% if hints_available %}
+    <div>
+      <button type="button" id="hint-btn" {% if not active or not hints_left %}disabled{% endif %}>Get an AI hint</button>
+      <span>Hints left in this test: <span id="hints-left">{{ hints_left }}</span></span>
+      <small>Hints come from an AI and can be wrong. Your teacher can see the hints you ask for.</small>
+    </div>
+    <div id="hints" aria-live="polite"></div>
+    {% endif %}
     <div id="result" aria-live="polite"></div>
     <h2>History</h2>
     <div id="history"></div>
@@ -79,6 +87,7 @@ window.SOLVE = {
   urls: {
     draft: "{% url 'assessments:api_draft' attempt.pk problem.pk %}",
     events: "{% url 'assessments:api_events' attempt.pk problem.pk %}",
+    hints: "{% url 'assessments:api_hints' attempt.pk problem.pk %}",
     run: "{% url 'assessments:api_run' attempt.pk problem.pk %}",
     submit: "{% url 'assessments:api_submit' attempt.pk problem.pk %}",
     history: "{% url 'assessments:api_submissions' attempt.pk problem.pk %}",
