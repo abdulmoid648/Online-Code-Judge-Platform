@@ -31,7 +31,22 @@ jobs:
       - name: Start stack and wait for health
         run: docker compose up --detach --wait
       - name: Run application tests
-        run: docker compose exec --no-TTY web python manage.py test
+        run: docker compose exec --no-TTY web coverage run manage.py test
+      - name: Check coverage is at least 70%
+        run: |
+          docker compose exec --no-TTY web coverage html -d /tmp/htmlcov
+          docker compose cp web:/tmp/htmlcov coverage-html
+          docker compose exec --no-TTY web coverage report --fail-under=70 | tee coverage-report.txt
+        shell: bash  # stops on the first failure, also inside the pipe
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            coverage-report.txt
+            coverage-html/
+          if-no-files-found: ignore
       - name: Check health endpoint
         run: |
           python - <<'PY'
