@@ -13,7 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts.audit import record_event
 from accounts.views import admin_required, role_required
-from assessments.models import Assessment, IntegrityEvent
+from assessments.models import Assessment, Hint, IntegrityEvent
 from config.celery import app as celery_app
 from judge.runner_client import HttpRunner
 from judge.verdicts import Verdict
@@ -86,6 +86,7 @@ def submission_detail(request, submission_id):
     return render(request, "submissions/teacher_detail.html", {
         "submission": submission, "assessment": submission.attempt.assessment, "results": results,
         "ai": getattr(submission, "ai_review", None), "activity": activity, "pasted_chars": pasted,
+        "hints": Hint.objects.filter(attempt=submission.attempt, problem=submission.problem),
     })
 
 
