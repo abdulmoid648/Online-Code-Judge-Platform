@@ -29,7 +29,7 @@
 <body>
 <header>
   <strong>{{ assessment.title }}</strong>
-  <nav>{% for item in problems %}<a href="{% url 'assessments:solve' attempt.pk item.pk %}"{% if item.pk == problem.pk %} aria-current="page"{% endif %}>{{ forloop.counter }}</a> {% endfor %}</nav>
+  <nav>{% for item in problems %}<a href="{% url 'assessments:solve' attempt.pk item.pk %}" class="status-{{ item.status }}" title="{{ item.title }}: {{ item.status_label }}"{% if item.pk == problem.pk %} aria-current="page"{% endif %}>{{ forloop.counter }}<span class="visually-hidden"> ({{ item.status_label }})</span></a> {% endfor %}</nav>
   <span class="spacer"></span>
   {% if active %}<span>Time left: <span id="countdown" data-seconds="{{ attempt.seconds_left }}"></span></span>{% else %}<span>Time is up: this attempt is closed.</span>{% endif %}
   <a href="{% url 'assessments:attempt' attempt.pk %}">Overview</a>

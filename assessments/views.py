@@ -15,9 +15,11 @@ from assessments.hints import hints_available, hints_left, request_hint, student
 from assessments.models import Assessment, Attempt, Draft
 from assessments.rendering import render_markdown
 from assessments.services import (
+    STATUS_LABELS,
     RuleError,
     create_submission,
     find_by_code,
+    problem_statuses,
     record_integrity_events,
     save_draft,
     start_attempt,
@@ -27,6 +29,7 @@ from problems.models import Problem
 from submissions.models import Submission
 from submissions.scoring import pick_counted
 from submissions.serializers import student_view
+from submissions.standings import leaderboard_visible
 
 teacher_or_admin = role_required("teacher", "admin")
 student_only = role_required("student")
@@ -161,7 +164,7 @@ def _start(request, assessment, password, *, code_used):
 @never_cache
 def attempt_overview(request, attempt_id):
     attempt = _own_attempt(request, attempt_id)
-    problems = attempt.assessment.ordered_problems()
+    problems = _with_status(attempt)
     latest, grouped = {}, {}
     for submission in attempt.submissions.filter(kind=Submission.Kind.SUBMIT).order_by("created_at"):
         latest[submission.problem_id] = submission
@@ -178,6 +181,7 @@ def attempt_overview(request, attempt_id):
         "attempt": attempt, "assessment": attempt.assessment, "rows": rows, "released": released,
         "total": total, "max_total": sum(problem.marks for problem in problems),
         "active": attempt.is_active(), "server_now": timezone.now(),
+        "leaderboard": leaderboard_visible(attempt.assessment),
     })
 
 
@@ -197,6 +201,15 @@ def _attempt_problem(request, attempt_id, problem_id):
     if not attempt.assessment.problem_links.filter(problem_id=problem_id).exists():
         return attempt, None
     return attempt, get_object_or_404(Problem, pk=problem_id)
+
+
+def _with_status(attempt):
+    statuses = problem_statuses(attempt)
+    problems = attempt.assessment.ordered_problems()
+    for problem in problems:
+        problem.status = statuses[problem.pk]
+        problem.status_label = STATUS_LABELS[problem.status]
+    return problems
 
 
 @student_only
@@ -222,7 +235,7 @@ def solve(request, attempt_id, problem_id):
         "languages": languages,
         "editor_state": {"drafts": drafts, "starters": starters, "language": initial_language},
         "active": attempt.is_active(), "server_now": timezone.now(),
-        "problems": attempt.assessment.ordered_problems(),
+        "problems": _with_status(attempt),
         "remaining_submits": max(0, attempt.assessment.max_submissions_per_problem - attempt.submissions.filter(
             problem=problem, kind=Submission.Kind.SUBMIT).count()),
         "hints_available": hints_available(attempt.assessment), "hints_left": hints_left(attempt),

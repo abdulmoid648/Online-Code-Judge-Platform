@@ -52,6 +52,9 @@ class Assessment(models.Model):
         help_text="How many AI hints each student may ask for in the whole test. 0 turns hints off.",
     )
     show_ai_feedback = models.BooleanField(default=False, help_text="Show AI feedback to students after release.")
+    show_leaderboard = models.BooleanField(
+        default=False, help_text="Let students see the standings once results are released. Other names are masked.",
+    )
     results_released_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
