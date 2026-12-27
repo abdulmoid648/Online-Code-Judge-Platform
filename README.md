@@ -93,8 +93,11 @@ docker compose exec web sh -c "coverage run manage.py test && coverage report"
 
 CI runs the same command, fails below 70% line coverage, and uploads the report as the `coverage-report` artifact.
 
+To simulate a whole class taking a test, see `docs/simulation.md`.
+
 ## Documentation
 
+- `docs/simulation.md` - load simulation: how to run it and the results.
 - `docs/requirements-traceability.md` - requirement-by-requirement status and evidence.
 - `docs/test-cases.md` - test cases with expected and actual results.
 - `docs/AI_USAGE_LOG.md` - AI usage log.

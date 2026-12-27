@@ -70,3 +70,30 @@ jobs:
       - name: Stop stack
         if: always()
         run: docker compose down --volumes --remove-orphans
+  simulation:
+    # A small class takes a test. docs/simulation.md explains the checks.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SIM_USERS: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create CI environment file
+        run: cp .env.example .env
+      - name: Build the images
+        run: docker compose -p ocjp-sim -f compose.yaml -f compose.simulation.yaml build
+      - name: Simulate the class
+        run: >
+          docker compose -p ocjp-sim -f compose.yaml -f compose.simulation.yaml
+          run --rm -T simulation --users "$SIM_USERS" > simulation-report.md
+      - name: Show the report
+        if: always()
+        run: cat simulation-report.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Runner log if it failed
+        if: failure()
+        run: docker compose -p ocjp-sim logs --tail 50 worker runner web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulation-report
+          path: simulation-report.md

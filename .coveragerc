@@ -9,6 +9,8 @@ omit =
     # The sandbox runner runs in its own container, outside the Django process, so this report
     # can't measure it. judge/tests_engine.py exercises it over HTTP.
     runner/*
+    # Runs from outside as a client, in its own Compose project and CI job.
+    simulation/*
 
 [report]
 show_missing = True

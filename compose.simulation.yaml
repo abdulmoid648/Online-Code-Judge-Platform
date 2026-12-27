@@ -1,0 +1,57 @@
+# Load simulation. Runs in its own Compose project, so it never touches your normal database:
+#   docker compose -p ocjp-sim -f compose.yaml -f compose.simulation.yaml run --rm simulation --users 50
+# See docs/simulation.md.
+x-mock-ai: &mock-ai
+  AI_ENABLED: "True"
+  AI_BASE_URL: http://mock-ai:9000/v1
+  AI_MODEL: simulated
+services:
+  web:
+    ports: !reset []  # no host ports, so it can run beside another stack
+    environment: *mock-ai
+    healthcheck: { timeout: 15s }
+  worker:
+    environment: *mock-ai
+    healthcheck: { timeout: 15s }  # the check starts Django, which is slow on a busy machine
+  mailpit:
+    ports: !reset []
+    environment: { MP_MAX_MESSAGES: 5000 }
+  mock-ai:
+    build: .
+    command: python -m simulation.mock_ai
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 9000), 2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  stats:
+    # Samples CPU and memory. It needs the Docker socket to do so, so it exists only in this file.
+    image: ocjp-runner:local
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        : > /stats/stats.csv
+        while true; do
+          docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}}' 2>/dev/null >> /stats/stats.csv
+          echo "---" >> /stats/stats.csv
+        done
+    healthcheck: { disable: true }
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock", "stats:/stats"]
+    depends_on:
+      runner: { condition: service_healthy }
+  simulation:
+    build: .
+    entrypoint: ["python", "-m", "simulation.simulate"]
+    command: []
+    env_file: .env
+    environment:
+      SIM_PROJECT: ${COMPOSE_PROJECT_NAME}
+    volumes: ["stats:/stats:ro"]
+    depends_on:
+      web: { condition: service_healthy }
+      worker: { condition: service_healthy }
+      mock-ai: { condition: service_healthy }
+      stats: { condition: service_started }
+      mailpit: { condition: service_healthy }
+volumes:
+  stats:
