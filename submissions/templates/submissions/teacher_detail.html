@@ -36,6 +36,13 @@
   </table>
   <p>Characters pasted in total: {{ pasted_chars }}</p>
 
+  <h2>AI hints this student asked for on this problem</h2>
+  {% for hint in hints %}
+    <p>{{ hint.created_at }} | {{ hint.get_status_display }}{% if hint.model %} | Model {{ hint.model }} | Prompt {{ hint.prompt_version }}{% endif %}</p>
+    {% if hint.text %}<p>{{ hint.text }}</p>{% endif %}
+    <details><summary>Code at that moment ({{ hint.language }})</summary><pre>{{ hint.code }}</pre></details>
+  {% empty %}<p>None.</p>{% endfor %}
+
   <h2>Test cases (hidden details are shown to staff only)</h2>
   <table>
     <thead><tr><th>#</th><th>Case</th><th>Visibility</th><th>Verdict</th><th>CPU ms</th><th>Memory KB</th><th>Input</th><th>Expected</th><th>Output</th><th>Errors</th></tr></thead>

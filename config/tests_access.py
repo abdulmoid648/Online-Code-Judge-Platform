@@ -51,6 +51,7 @@ STUDENT = {
 OWN_ATTEMPT = {
     "assessments:attempt": ("get", ("attempt",)), "assessments:finish": ("post", ("attempt",)),
     "assessments:solve": ("get", ("attempt", "problem")), "assessments:api_draft": ("post", ("attempt", "problem")),
+    "assessments:api_hints": ("get", ("attempt", "problem")),
     "assessments:api_events": ("post", ("attempt", "problem")), "assessments:api_run": ("post", ("attempt", "problem")),
     "assessments:api_submit": ("post", ("attempt", "problem")),
     "assessments:api_submissions": ("get", ("attempt", "problem")),
