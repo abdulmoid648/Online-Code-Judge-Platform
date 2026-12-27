@@ -63,6 +63,12 @@ def judge_submission(self, submission_id, generation):
         )
         if batch.compile_internal_error:
             raise RunnerUnavailable("compile step failed inside the runner")
+        if batch.compile_ok:
+            # A platform fault on any case is retried like an outage: it must never cost the student marks.
+            if len(batch.runs) < len(stdins):
+                raise RunnerUnavailable(f"runner returned {len(batch.runs)} results for {len(stdins)} inputs")
+            if any(facts.get("internal_error") for facts in batch.runs[:len(stdins)]):
+                raise RunnerUnavailable("runner reported an internal error on a test case")
     except RunnerUnavailable as exc:
         if self.request.retries < MAX_RUNNER_RETRIES and not self.request.is_eager:
             logger.warning("submission %s: runner unavailable, retrying", submission_id)
@@ -101,8 +107,6 @@ def judge_submission(self, submission_id, generation):
     if submission.kind == Submission.Kind.SUBMIT:
         score = execution_score(scored, scoring_mode=assessment.scoring_mode,
                                 score_public_cases=problem.score_public_cases)
-        if verdicts and all(v == Verdict.INTERNAL_ERROR for v in verdicts):
-            score = None
     _finish(submission_id, generation, verdict=overall, rows=rows, compile_output=batch.compile_output[:EXCERPT_CHARS],
             passed=sum(v == Verdict.ACCEPTED for v in verdicts), total=len(verdicts), score=score)
 
@@ -132,6 +136,8 @@ def _finish(submission_id, generation, *, verdict, rows, compile_output, passed=
         submission.max_time_ms = max((row.time_ms for row in rows), default=0)
         submission.max_memory_kb = max((row.memory_kb for row in rows), default=0)
         submission.exec_score = score
+        if verdict == Verdict.INTERNAL_ERROR:
+            submission.needs_review = True  # a platform fault: a teacher should rejudge it
         if score is not None:
             problem = submission.problem
             submission.final_score, submission.needs_review = final_score(
