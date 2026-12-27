@@ -96,5 +96,6 @@ CI runs the same command, fails below 70% line coverage, and uploads the report 
 ## Documentation
 
 - `docs/requirements-traceability.md` - requirement-by-requirement status and evidence.
+- `docs/test-cases.md` - test cases with expected and actual results.
 - `docs/AI_USAGE_LOG.md` - AI usage log.
 - `docs/phase-3-design.md` - problem authoring and comparison rules.
