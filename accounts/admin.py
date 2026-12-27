@@ -4,7 +4,7 @@ from django.core.exceptions import PermissionDenied
 
 from accounts.audit import record_event
 from accounts.forms import AdminUserChangeForm, AdminUserCreationForm
-from accounts.models import AuditEvent, User
+from accounts.models import AuditEvent, EmailLog, User
 
 admin.site.site_header = "Online Code Judge Administration"
 admin.site.site_title = "Code Judge Admin"
@@ -92,6 +92,26 @@ class AuditEventAdmin(admin.ModelAdmin):
     list_filter = ("action", "created_at")
     search_fields = ("actor__email", "action", "target_type", "target_id")
     readonly_fields = ("actor", "action", "target_type", "target_id", "details", "created_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(EmailLog)
+class EmailLogAdmin(admin.ModelAdmin):
+    """Every email sent or failed. Read-only: the worker writes it."""
+
+    list_display = ("created_at", "kind", "recipient", "subject", "status", "attempts", "error")
+    list_filter = ("status", "kind", "created_at")
+    search_fields = ("recipient", "subject", "kind")
+    readonly_fields = ("kind", "recipient", "subject", "status", "attempts", "error", "key", "created_at",
+                       "updated_at")
 
     def has_add_permission(self, request):
         return False
