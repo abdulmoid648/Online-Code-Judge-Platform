@@ -6,7 +6,7 @@ import urllib.error
 from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import AuditEvent
@@ -20,7 +20,7 @@ User = get_user_model()
 URLOPEN = "aijudge.providers.urllib.request.urlopen"
 
 
-class ProviderTests(SimpleTestCase):
+class ProviderTests(TestCase):  # get_provider reads the platform settings row
     def provider(self, **overrides):
         return OpenAICompatibleProvider(**({"base_url": "http://ai.test/v1/", "model": "m", "api_key": "key-123",
                                             "timeout": 5} | overrides))
