@@ -121,3 +121,9 @@ details summary { cursor: pointer; font-weight: 600; }
 /* Verdict colours (used by the solve view and result tables) */
 .AC { color: var(--ok); font-weight: 600; }
 .WA, .RE, .CE, .TLE, .MLE, .OLE, .IE { color: var(--bad); font-weight: 600; }
+
+/* Problem status (attempt page and solve navigation) */
+.status-solved { color: var(--ok); font-weight: 600; }
+.status-attempted { color: #b45309; font-weight: 600; }
+.status-not_attempted { color: #6b7280; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
