@@ -47,6 +47,11 @@ class Assessment(models.Model):
     )
     scoring_mode = models.CharField(max_length=16, choices=ScoringMode.choices, default=ScoringMode.PARTIAL)
     score_policy = models.CharField(max_length=8, choices=ScorePolicy.choices, default=ScorePolicy.BEST)
+    wrong_attempt_penalty_percent = models.PositiveIntegerField(
+        default=0, blank=True, validators=[MaxValueValidator(100)],
+        help_text=("Percent of a problem's marks taken off for each wrong submission before the one that counts. "
+                   "0 means no penalty."),
+    )
     max_hints = models.PositiveIntegerField(
         "AI hints per student", default=0, blank=True, validators=[MaxValueValidator(20)],
         help_text="How many AI hints each student may ask for in the whole test. 0 turns hints off.",

@@ -32,6 +32,7 @@ class AssessmentForm(forms.ModelForm):
         fields = (
             "title", "description", "starts_at", "ends_at", "duration_minutes", "allowed_languages",
             "open_to_code", "assigned_students", "max_submissions_per_problem", "scoring_mode", "score_policy",
+            "wrong_attempt_penalty_percent",
             "max_hints", "show_ai_feedback",
         )
         widgets = {"starts_at": DATETIME_INPUT, "ends_at": DATETIME_INPUT}
@@ -47,6 +48,9 @@ class AssessmentForm(forms.ModelForm):
         self.fields["problems"].queryset = problems.distinct().order_by("title")
         for name in ("starts_at", "ends_at"):
             self.fields[name].input_formats = ["%Y-%m-%dT%H:%M"]
+
+    def clean_wrong_attempt_penalty_percent(self):
+        return self.cleaned_data["wrong_attempt_penalty_percent"] or 0  # left blank means no penalty
 
     def clean_max_hints(self):
         return self.cleaned_data["max_hints"] or 0  # left blank means off

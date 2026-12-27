@@ -19,7 +19,7 @@ from judge.runner_client import HttpRunner
 from judge.verdicts import Verdict
 from submissions.emails import send_results_released
 from submissions.models import Submission
-from submissions.scoring import pick_counted
+from submissions.scoring import counted_score, pick_counted
 from submissions.similarity import DEFAULT_THRESHOLD, MIN_TOKENS
 from submissions.tasks import check_similarity, enqueue_judging
 
@@ -160,7 +160,7 @@ def override(request, submission_id):
 
 
 def gradebook(assessment):
-    """Rows of (attempt, [(problem, counted submission or None)], total) using the test's policy."""
+    """Rows of (attempt, [(problem, counted submission or None, score)], total) using the test's policy."""
     problems = assessment.ordered_problems()
     rows = []
     attempts = assessment.attempts.select_related("student").order_by("student__email")
@@ -171,10 +171,13 @@ def gradebook(assessment):
     for attempt in attempts:
         cells, total = [], Decimal(0)
         for problem in problems:
-            counted = pick_counted(grouped.get((attempt.pk, problem.pk), []), assessment.score_policy)
-            cells.append((problem, counted))
-            if counted is not None and counted.effective_score is not None:
-                total += counted.effective_score
+            items = grouped.get((attempt.pk, problem.pk), [])
+            counted = pick_counted(items, assessment.score_policy)
+            score = counted_score(counted, items, penalty_percent=assessment.wrong_attempt_penalty_percent,
+                                  marks=problem.marks)
+            cells.append((problem, counted, score))
+            if score is not None:
+                total += score
         rows.append((attempt, cells, total))
     return problems, rows
 

@@ -19,6 +19,7 @@
   <pre>{{ problem.reference_solution }}</pre>
   <p>Comparison: {{ problem.get_comparison_mode_display }}{% if problem.comparison_mode == "float" %} (absolute tolerance {{ problem.float_tolerance }}){% endif %}</p>
   <p>Public cases contribute to score: {{ problem.score_public_cases|yesno }}</p>
+  <p>Stop at the first failed case: {{ problem.stop_at_first_failure|yesno }}</p>
   <h2>Test cases</h2>
   <p>{{ public_count }} public, {{ hidden_count }} hidden. Hidden cases are visible only to the problem's author and administrators.</p>
   <p><a href="{% url 'problems:case_create' problem.pk %}">Add a case</a> | <a href="{% url 'problems:case_import' problem.pk %}">Import cases</a></p>

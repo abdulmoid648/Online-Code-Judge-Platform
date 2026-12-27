@@ -13,7 +13,8 @@ VERDICT_LABELS = dict(Verdict.choices)
 
 def _case_view(result, public_cases):
     view = {"index": result.position + 1, "visibility": "custom" if result.is_custom else result.visibility,
-            "verdict": result.verdict, "verdict_label": VERDICT_LABELS.get(result.verdict, "Ran")}
+            "verdict": result.verdict,
+            "verdict_label": VERDICT_LABELS.get(result.verdict, "Ran" if result.is_custom else "Not run")}
     # A case counts as public only if it is public *now*: a case later switched to hidden
     # (or deleted) shows nothing beyond its verdict.
     if not result.is_custom and result.test_case_id not in public_cases:
