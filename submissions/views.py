@@ -1,11 +1,12 @@
 """Teacher review (submissions, rejudge, override, results release) and the admin queue page."""
 
+import csv
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, Min
-from django.http import HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -13,12 +14,14 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts.audit import record_event
 from accounts.views import admin_required, role_required
-from assessments.models import Assessment, Hint, IntegrityEvent
+from assessments.models import Assessment, Draft, Hint, IntegrityEvent
 from config.celery import app as celery_app
 from judge.runner_client import HttpRunner
 from judge.verdicts import Verdict
 from submissions.emails import send_results_released
 from submissions.models import Submission
+from submissions.reports import analytics as test_analytics
+from submissions.reports import results_csv_rows
 from submissions.scoring import pick_counted
 from submissions.similarity import DEFAULT_THRESHOLD, MIN_TOKENS
 from submissions.tasks import check_similarity, enqueue_judging
@@ -192,6 +195,62 @@ def results(request, pk):
         "max_total": sum(problem.marks for problem in problems),
         "pending": Submission.objects.filter(attempt__assessment=assessment).exclude(
             status=Submission.Status.FINISHED).count(),
+    })
+
+
+@teacher_or_admin
+@require_GET
+@never_cache
+def results_csv(request, pk):
+    assessment = _owned(request, pk)
+    if assessment is None:
+        return _forbidden()
+    problems, rows = gradebook(assessment)
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="results-test-{assessment.pk}.csv"'
+    response.write("\ufeff")  # so Excel reads the file as UTF-8
+    csv.writer(response).writerows(results_csv_rows(problems, rows))
+    record_event("results_exported", actor=request.user, target=assessment, details={"students": len(rows)})
+    return response
+
+
+@teacher_or_admin
+@require_GET
+@never_cache
+def analytics(request, pk):
+    assessment = _owned(request, pk)
+    if assessment is None:
+        return _forbidden()
+    problems, rows = gradebook(assessment)
+    return render(request, "submissions/analytics.html", {
+        "assessment": assessment, "stats": test_analytics(assessment, problems, rows),
+    })
+
+
+@teacher_or_admin
+@require_GET
+@never_cache
+def drafts(request, pk):
+    """Every student's autosaved code for this test, during and after it, marked when it was never submitted."""
+    assessment = _owned(request, pk)
+    if assessment is None:
+        return _forbidden()
+    found = (Draft.objects.filter(attempt__assessment=assessment).select_related("attempt__student", "problem")
+             .order_by("attempt__student__email", "problem_id", "language"))
+    filters = {key: request.GET.get(key, "").strip()[:200] for key in ("problem", "student", "unsubmitted")}
+    if filters["problem"].isdigit():
+        found = found.filter(problem_id=int(filters["problem"]))
+    if filters["student"]:
+        found = found.filter(attempt__student__email__icontains=filters["student"])
+    submitted = set(Submission.objects.filter(attempt__assessment=assessment, kind=Submission.Kind.SUBMIT)
+                    .values_list("attempt_id", "problem_id", "language", "code"))
+    shown = []
+    for draft in found[:500]:
+        draft.submitted = (draft.attempt_id, draft.problem_id, draft.language, draft.code) in submitted
+        if filters["unsubmitted"] != "1" or not draft.submitted:
+            shown.append(draft)
+    return render(request, "submissions/drafts.html", {
+        "assessment": assessment, "drafts": shown, "filters": filters, "problems": assessment.ordered_problems(),
     })
 
 

@@ -1,0 +1,1 @@
+{% if verdicts %}<ul class="verdict-counts">{% for item in verdicts %}<li><span class="{{ item.code }}">{{ item.label }}</span>: {{ item.count }} ({{ item.percent }}%)</li>{% endfor %}</ul>{% else %}<p>No judged submissions yet.</p>{% endif %}
