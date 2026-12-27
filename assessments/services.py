@@ -132,7 +132,7 @@ def create_submission(attempt, problem, *, kind, language, code, custom_input=No
             raise RuleError("Wait for your previous one to finish.", status=409)
         if kind == Submission.Kind.SUBMIT:
             limit = attempt.assessment.max_submissions_per_problem
-            if same_kind.count() >= limit:
+            if same_kind.exclude(verdict="IE").count() >= limit:  # platform faults never use one up
                 raise RuleError(f"You have used all {limit} submissions for this problem.", status=403)
         elif not is_auto:
             _rate_limit(attempt.student)
@@ -159,7 +159,7 @@ def auto_submit_drafts(attempt):
         submits = Submission.objects.filter(attempt=attempt, problem=problem, kind=Submission.Kind.SUBMIT)
         if submits.filter(language=draft.language, code=draft.code).exists():
             continue
-        if submits.count() >= attempt.assessment.max_submissions_per_problem:
+        if submits.exclude(verdict="IE").count() >= attempt.assessment.max_submissions_per_problem:
             continue
         try:
             created.append(create_submission(attempt, problem, kind=Submission.Kind.SUBMIT, language=draft.language,
