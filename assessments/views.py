@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts.audit import record_event
 from accounts.views import role_required
 from assessments.forms import AssessmentForm, JoinForm
+from assessments.hints import hints_available, hints_left, request_hint, student_hints
 from assessments.models import Assessment, Attempt, Draft
 from assessments.rendering import render_markdown
 from assessments.services import (
@@ -224,6 +225,7 @@ def solve(request, attempt_id, problem_id):
         "problems": attempt.assessment.ordered_problems(),
         "remaining_submits": max(0, attempt.assessment.max_submissions_per_problem - attempt.submissions.filter(
             problem=problem, kind=Submission.Kind.SUBMIT).count()),
+        "hints_available": hints_available(attempt.assessment), "hints_left": hints_left(attempt),
     })
 
 
@@ -270,6 +272,23 @@ def api_events(request, attempt_id, problem_id):
     except RuleError as exc:
         return _json_error(exc)
     return JsonResponse({"stored": stored})
+
+
+@student_only
+@require_http_methods(["GET", "POST"])
+@never_cache
+def api_hints(request, attempt_id, problem_id):
+    """GET lists the student's hints for this problem; POST asks for a new one."""
+    attempt, problem = _attempt_problem(request, attempt_id, problem_id)
+    if problem is None:
+        return JsonResponse({"error": "not found"}, status=404)
+    if request.method == "POST":
+        try:
+            body = _json_body(request)
+            request_hint(attempt, problem, body.get("language"), body.get("code", ""))
+        except RuleError as exc:
+            return _json_error(exc)
+    return JsonResponse(student_hints(attempt, problem), status=202 if request.method == "POST" else 200)
 
 
 @student_only

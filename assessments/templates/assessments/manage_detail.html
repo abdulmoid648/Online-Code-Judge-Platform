@@ -9,7 +9,7 @@
   <p>Access code: <code>{{ assessment.access_code }}</code>{% if assessment.has_password %} (password protected){% endif %}</p>
   <p>Window: {{ assessment.starts_at }} to {{ assessment.ends_at }} | Duration: {{ assessment.duration_minutes }} minutes |
      {% if now < assessment.starts_at %}Scheduled{% elif now < assessment.ends_at %}Open{% else %}Closed{% endif %}</p>
-  <p>Languages: {{ languages|join:", " }} | Submissions per problem: {{ assessment.max_submissions_per_problem }} |
+  <p>Languages: {{ languages|join:", " }} | Submissions per problem: {{ assessment.max_submissions_per_problem }} | AI hints per student: {{ assessment.max_hints|default:"off" }} |
      Scoring: {{ assessment.get_scoring_mode_display }}, {{ assessment.get_score_policy_display|lower }} |
      Joining: {% if assessment.open_to_code %}assigned students or anyone with the code{% else %}assigned students only{% endif %}</p>
   {% if assessment.description %}<p>{{ assessment.description|linebreaksbr }}</p>{% endif %}

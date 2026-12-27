@@ -47,6 +47,10 @@ class Assessment(models.Model):
     )
     scoring_mode = models.CharField(max_length=16, choices=ScoringMode.choices, default=ScoringMode.PARTIAL)
     score_policy = models.CharField(max_length=8, choices=ScorePolicy.choices, default=ScorePolicy.BEST)
+    max_hints = models.PositiveIntegerField(
+        "AI hints per student", default=0, blank=True, validators=[MaxValueValidator(20)],
+        help_text="How many AI hints each student may ask for in the whole test. 0 turns hints off.",
+    )
     show_ai_feedback = models.BooleanField(default=False, help_text="Show AI feedback to students after release.")
     results_released_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -155,3 +159,26 @@ class IntegrityEvent(models.Model):
     class Meta:
         ordering = ("created_at", "id")
         indexes = (models.Index(fields=("attempt", "problem")),)
+
+
+class Hint(models.Model):
+    """One AI hint a student asked for, with everything needed to review it later."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Being written"
+        DONE = "done", "Given"
+        FAILED = "failed", "Not given (does not count)"
+
+    attempt = models.ForeignKey(Attempt, on_delete=models.CASCADE, related_name="hints")
+    problem = models.ForeignKey(Problem, on_delete=models.CASCADE, related_name="+")
+    language = models.CharField(max_length=32)
+    code = models.TextField(blank=True)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    text = models.TextField(blank=True)
+    raw_response = models.TextField(blank=True)  # staff and debugging only
+    model = models.CharField(max_length=100, blank=True)
+    prompt_version = models.CharField(max_length=20, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ("created_at", "id")
