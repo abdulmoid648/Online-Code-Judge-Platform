@@ -9,8 +9,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.audit import record_event
-from aijudge.providers import ai_enabled
 from accounts.views import role_required
+from aijudge.providers import ai_enabled
 from assessments.forms import AssessmentForm, JoinForm
 from assessments.hints import hints_available, hints_left, request_hint, student_hints
 from assessments.models import Assessment, Attempt, Draft
