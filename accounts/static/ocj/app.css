@@ -121,3 +121,11 @@ details summary { cursor: pointer; font-weight: 600; }
 /* Verdict colours (used by the solve view and result tables) */
 .AC { color: var(--ok); font-weight: 600; }
 .WA, .RE, .CE, .TLE, .MLE, .OLE, .IE { color: var(--bad); font-weight: 600; }
+
+/* Analytics */
+.stats { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin: .5rem 0 1rem; }
+.stats dt { color: var(--muted); font-size: .85rem; }
+.stats dd { margin: 0; font-weight: 600; font-size: 1.1rem; }
+.distribution caption { text-align: left; font-weight: 600; padding: .25rem 0; }
+.distribution .bar-cell { width: 60%; }
+.distribution progress { display: block; width: 100%; height: .75rem; accent-color: var(--primary); }

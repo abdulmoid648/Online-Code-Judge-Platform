@@ -39,6 +39,8 @@ OWNER = {
     "assessments:manage_detail": ("get", ("assessment",)), "assessments:manage_edit": ("get", ("assessment",)),
     "submissions:assessment_list": ("get", ("assessment",)), "submissions:results": ("get", ("assessment",)),
     "submissions:similarity": ("get", ("assessment",)), "submissions:release": ("post", ("assessment",)),
+    "submissions:results_csv": ("get", ("assessment",)), "submissions:analytics": ("get", ("assessment",)),
+    "submissions:drafts": ("get", ("assessment",)),
     "submissions:rejudge_problem": ("post", ("assessment", "problem")),
     "submissions:detail": ("get", ("submission",)), "submissions:rejudge": ("post", ("submission",)),
     "submissions:override": ("post", ("submission",)),
