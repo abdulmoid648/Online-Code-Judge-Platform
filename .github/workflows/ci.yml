@@ -61,14 +61,17 @@ jobs:
     timeout-minutes: 40
     env:
       SIM_USERS: 50
+      RUNNER_MAX_PARALLEL: 8
     steps:
       - uses: actions/checkout@v4
       - name: Create CI environment file
         run: cp .env.example .env
+      - name: Build the images
+        run: docker compose -p ocjp-sim -f compose.yaml -f compose.simulation.yaml build
       - name: Simulate the class
         run: >
           docker compose -p ocjp-sim -f compose.yaml -f compose.simulation.yaml
-          run --rm -T --build simulation --users "$SIM_USERS" > simulation-report.md
+          run --rm -T simulation --users "$SIM_USERS" > simulation-report.md
       - name: Show the report
         if: always()
         run: cat simulation-report.md | tee -a "$GITHUB_STEP_SUMMARY"
