@@ -72,6 +72,10 @@ class Problem(models.Model):
         validators=[MinValueValidator(Decimal(0)), MaxValueValidator(MAX_FLOAT_TOLERANCE)],
     )
     score_public_cases = models.BooleanField(default=False)
+    stop_at_first_failure = models.BooleanField(
+        default=False,
+        help_text="Stop judging a submission at the first failed test case. Later cases are not run and count as failed.",
+    )
     ai_weight_percent = models.PositiveIntegerField(
         default=0, validators=[MaxValueValidator(100)],
         help_text="Share of the marks decided by the AI judge (0-100). The rest comes from the test cases.",

@@ -44,6 +44,7 @@ class ProblemForm(forms.ModelForm):
             "comparison_mode",
             "float_tolerance",
             "score_public_cases",
+            "stop_at_first_failure",
             "ai_weight_percent",
             "marking_notes",
         )

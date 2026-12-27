@@ -56,3 +56,23 @@ def pick_counted(submissions, policy):
     if policy == "last":
         return max(finished, key=lambda item: (item.created_at, item.pk))
     return max(finished, key=lambda item: (item.effective_score or 0, item.created_at, item.pk))
+
+
+def wrong_attempts_before(counted, submissions):
+    """Finished wrong submissions made before the counted one. Internal Errors are never the student's fault."""
+    return sum(1 for item in submissions
+               if item.status == "finished" and item.verdict not in ("AC", "IE")
+               and (item.created_at, item.pk) < (counted.created_at, counted.pk))
+
+
+def counted_score(counted, submissions, *, penalty_percent, marks):
+    """Marks for a problem: the counted submission's score minus the wrong-attempt penalty, never below 0.
+
+    A teacher's override is the final mark, so no penalty is applied to it.
+    """
+    if counted is None or counted.effective_score is None:
+        return None
+    if counted.override_score is not None or not penalty_percent:
+        return counted.effective_score
+    deduction = Decimal(penalty_percent) * wrong_attempts_before(counted, submissions) * marks / 100
+    return max(Decimal(0), counted.effective_score - deduction).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
