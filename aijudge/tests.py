@@ -37,8 +37,30 @@ class ValidationTests(SimpleTestCase):
         self.assertEqual(result["score"], 90)
         self.assertFalse(any(result["flags"].values()))
 
-    def test_json_wrapped_in_prose_is_accepted(self):
-        self.assertEqual(validate("Here you go:\n```json\n" + reply() + "\n```")["score"], 90)
+    def test_json_in_a_single_code_fence_is_accepted(self):
+        self.assertEqual(validate("```json\n" + reply() + "\n```")["score"], 90)
+
+    def test_json_inside_prose_is_rejected(self):
+        for raw in ("Here you go:\n```json\n" + reply() + "\n```", "Sure! " + reply(), reply() + " Hope this helps."):
+            with self.subTest(raw=raw[:20]), self.assertRaises(InvalidAIResponse):
+                validate(raw)
+
+    def test_every_required_field_must_be_present(self):
+        for name in ("assessment", "score", "reasoning", "issues", "complexity", "quality_notes", "confidence",
+                     "flags"):
+            data = json.loads(reply())
+            del data[name]
+            with self.subTest(missing=name), self.assertRaisesMessage(InvalidAIResponse, name):
+                validate(json.dumps(data))
+
+    def test_no_field_is_filled_in_with_a_default(self):
+        bad = [reply(reasoning=""), reply(reasoning=None), reply(quality_notes=None),
+               reply(complexity={"time": "O(n)"}), reply(complexity={"space": "O(1)"}),
+               reply(complexity={"time": "", "space": "O(1)"}), reply(confidence=None), reply(confidence="0.9"),
+               reply(flags={"hard_coded": False}), reply(flags={**json.loads(reply())["flags"], "inefficient": "no"})]
+        for raw in bad:
+            with self.subTest(raw=raw[:60]), self.assertRaises(InvalidAIResponse):
+                validate(raw)
 
     def test_malformed_and_invalid_replies_are_rejected(self):
         bad = ["not json at all", "[1, 2]", reply(assessment="great"), reply(score=150), reply(score="90"),
@@ -106,6 +128,14 @@ class ReviewFlowTests(TestCase):
         provider = MockProvider(["nonsense", reply(score=150), reply(score=70)])
         review = review_submission(self.submission.pk, provider=provider)
         self.assertEqual((review.status, review.attempts), (AIReview.Status.DONE, 3))
+
+    def test_incomplete_replies_are_retried_then_unavailable(self):
+        incomplete = json.dumps({"assessment": "likely_correct", "score": 95})
+        review = review_submission(self.submission.pk, provider=MockProvider([incomplete] * 3))
+        self.assertEqual((review.status, review.attempts), (AIReview.Status.UNAVAILABLE, 3))
+        self.submission.refresh_from_db()
+        self.assertIsNone(self.submission.ai_score)
+        self.assertTrue(self.submission.needs_review)
 
     def test_timeouts_and_errors_fall_back_to_tests_only_and_flag(self):
         provider = MockProvider([ProviderError("timeout"), ProviderError("rate limited"), "still not json"])

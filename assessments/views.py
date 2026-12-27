@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts.audit import record_event
 from accounts.views import role_required
+from aijudge.providers import ai_enabled
 from assessments.forms import AssessmentForm, JoinForm
 from assessments.hints import hints_available, hints_left, request_hint, student_hints
 from assessments.models import Assessment, Attempt, Draft
@@ -177,7 +178,7 @@ def attempt_overview(request, attempt_id):
     return render(request, "assessments/attempt.html", {
         "attempt": attempt, "assessment": attempt.assessment, "rows": rows, "released": released,
         "total": total, "max_total": sum(problem.marks for problem in problems),
-        "active": attempt.is_active(), "server_now": timezone.now(),
+        "active": attempt.is_active(), "server_now": timezone.now(), "ai_judging": ai_enabled(),
     })
 
 
@@ -221,7 +222,7 @@ def solve(request, attempt_id, problem_id):
         "examples": problem.test_cases.filter(visibility="public"),
         "languages": languages,
         "editor_state": {"drafts": drafts, "starters": starters, "language": initial_language},
-        "active": attempt.is_active(), "server_now": timezone.now(),
+        "active": attempt.is_active(), "server_now": timezone.now(), "ai_judging": ai_enabled(),
         "problems": attempt.assessment.ordered_problems(),
         "remaining_submits": max(0, attempt.assessment.max_submissions_per_problem - attempt.submissions.filter(
             problem=problem, kind=Submission.Kind.SUBMIT).count()),
