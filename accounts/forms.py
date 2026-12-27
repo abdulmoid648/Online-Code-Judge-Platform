@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm, UserChangeForm
 from django.contrib.auth.password_validation import validate_password
+from django.template import loader
 
 from accounts.models import User
 
@@ -81,7 +82,14 @@ class AdminUserChangeForm(UserChangeForm):
 
 
 class AccountPasswordResetForm(PasswordResetForm):
-    pass
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email,
+                  html_email_template_name=None):
+        """Send the reset link through the email worker, with retries, instead of during the request."""
+        from accounts.emails import queue_email
+
+        subject = "".join(loader.render_to_string(subject_template_name, context).splitlines())
+        body = loader.render_to_string(email_template_name, context)
+        queue_email("password_reset", to_email, subject, body)
 
 
 class AccountSetPasswordForm(SetPasswordForm):
