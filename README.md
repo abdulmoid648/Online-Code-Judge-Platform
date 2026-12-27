@@ -81,8 +81,11 @@ Every setting is listed in `.env.example`. `.env` is ignored by Git. Change `SEC
 
 `docker compose exec web python manage.py test` runs everything: comparison modes, verdict mapping, scoring, permissions, hidden-data leaks, AI response validation with a mocked LLM, the publish gate and engine checks against the real runner (Python, C++, JavaScript), deadline auto-submit, and the end-to-end journey. The latest saved output is in `docs/test-output/`.
 
+To simulate a whole class taking a test, see `docs/simulation.md`.
+
 ## Documentation
 
+- `docs/simulation.md` - load simulation: how to run it and the results.
 - `docs/requirements-traceability.md` - requirement-by-requirement status and evidence.
 - `docs/AI_USAGE_LOG.md` - AI usage log.
 - `docs/phase-3-design.md` - problem authoring and comparison rules.

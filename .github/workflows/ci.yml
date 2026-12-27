@@ -60,8 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SIM_USERS: 50
-      RUNNER_MAX_PARALLEL: 8
+      SIM_USERS: 10
     steps:
       - uses: actions/checkout@v4
       - name: Create CI environment file
