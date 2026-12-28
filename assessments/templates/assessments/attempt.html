@@ -1,6 +1,6 @@
 {% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"><script src="{% static 'ocj/confirm.js' %}" defer></script></head>
 <body>
 {% include "partials/topbar.html" %}
 <main>
@@ -27,14 +27,14 @@
   </table>
   {% if released %}<p><strong>Total: {{ total }} / {{ max_total }}</strong></p>{% endif %}
   {% if active %}
-  <form method="post" action="{% url 'assessments:finish' attempt.pk %}" onsubmit="return confirm('Finish the test now? You cannot change your answers afterwards.');">
+  <form method="post" action="{% url 'assessments:finish' attempt.pk %}" data-confirm="Finish the test now? You cannot change your answers afterwards.">
     {% csrf_token %}<button type="submit">Finish test</button>
   </form>
   {% endif %}
   <p><a href="{% url 'assessments:student_home' %}">My tests</a></p>
 </main>
 {% if active %}
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   var el = document.getElementById("countdown");
   var end = performance.now() + Number(el.dataset.seconds) * 1000;

@@ -80,7 +80,7 @@
   </section>
 </div>
 {{ editor_state|json_script:"editor-state" }}
-<script>
+<script nonce="{{ csp_nonce }}">
 window.SOLVE = {
   active: {{ active|yesno:"true,false" }},
   csrf: "{{ csrf_token }}",

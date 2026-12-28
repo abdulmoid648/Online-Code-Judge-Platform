@@ -1,6 +1,6 @@
 {% load static %}<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Results - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Results - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"><script src="{% static 'ocj/confirm.js' %}" defer></script></head>
 <body>
 {% include "partials/topbar.html" %}
 <main>
@@ -22,7 +22,7 @@
   {% if assessment.results_released_at %}
     <p>Results were released {{ assessment.results_released_at }}.</p>
   {% else %}
-    <form method="post" action="{% url 'submissions:release' assessment.pk %}" onsubmit="return confirm('Release results to all students and email them?');">{% csrf_token %}<button type="submit">Release results and email students</button></form>
+    <form method="post" action="{% url 'submissions:release' assessment.pk %}" data-confirm="Release results to all students and email them?">{% csrf_token %}<button type="submit">Release results and email students</button></form>
   {% endif %}
 </main>
 </body>
