@@ -27,14 +27,18 @@ class QueuePageTests(JudgingFixture):
             return self.client.get(reverse("submissions:queue"))
 
     def test_failed_and_stuck_submissions_are_counted(self):
-        self.submission(status="queued")
-        self.submission(status="running", age=STUCK_AFTER + timedelta(minutes=1))
+        old = STUCK_AFTER + timedelta(minutes=1)
+        self.submission(status="queued")  # fresh: waiting, not stuck
+        self.submission(status="queued", age=old)
+        self.submission(status="running", age=old)
         failed = self.submission(status="finished", verdict="IE")
-        self.submission(status="finished", verdict="WA")
+        self.submission(status="finished", verdict="WA", age=old)  # old but finished: not stuck
         response = self.page()
-        self.assertEqual(response.context["counts"], {"queued": 1, "running": 1, "finished": 2})
-        self.assertEqual((response.context["failed"], response.context["stuck"]), (1, 1))
-        self.assertContains(response, "Failed (platform error, after retries)")
+        self.assertEqual(response.context["counts"], {"queued": 2, "running": 1, "finished": 2})
+        self.assertEqual((response.context["failed"], response.context["stuck"]), (1, 2))
+        self.assertContains(response, "<th>Failed (platform error, after retries)</th><td><strong>1</strong></td>",
+                            html=False)
+        self.assertContains(response, "<th>Waiting over 10 minutes</th><td><strong>2</strong>", html=False)
         self.assertContains(response, reverse("submissions:detail", args=[failed.pk]))
 
     def test_a_wrong_answer_is_not_a_failure(self):
