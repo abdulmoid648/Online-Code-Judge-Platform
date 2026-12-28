@@ -246,3 +246,57 @@ class IntegrityEventTests(_Fixture):
         self.assertContains(detail, "Characters pasted in total: 150")
         self.assertContains(detail, "<td>Paste</td><td>2</td>", html=False)
         self.assertContains(detail, "<td>Left the page</td><td>1</td>", html=False)
+
+
+class WindowAndFullscreenEventTests(_Fixture):
+    """Window focus loss and fullscreen exit (PBL 3.8), recorded apart from tab switches."""
+
+    NEW_KINDS = ("window_blur", "window_focus", "fullscreen_exit")
+    url = IntegrityEventTests.url
+    post = IntegrityEventTests.post
+
+    def test_each_new_kind_is_stored_and_its_details_dropped(self):
+        self.client.force_login(self.students[0])
+        response = self.post([{"kind": kind, "length": 5, "url": "http://elsewhere"} for kind in self.NEW_KINDS]
+                             + [{"kind": "window_blurx"}, {"kind": "fullscreen"}])
+        self.assertEqual(response.json(), {"stored": 3})
+        self.assertEqual(list(IntegrityEvent.objects.values_list("kind", "detail")),
+                         [(kind, {}) for kind in self.NEW_KINDS])
+
+    def test_the_limits_apply_to_the_new_kinds(self):
+        self.client.force_login(self.students[0])
+        self.assertEqual(self.post([{"kind": "fullscreen_exit"}] * (MAX_EVENTS_PER_BATCH + 1)).status_code, 413)
+        IntegrityEvent.objects.bulk_create(
+            IntegrityEvent(attempt=self.attempts[0], problem=self.problem, kind="window_blur")
+            for _ in range(MAX_EVENTS_PER_PROBLEM - 1))
+        self.assertEqual(self.post([{"kind": "fullscreen_exit"}] * 3).json(), {"stored": 1})
+
+    def test_the_judge_sees_a_count_for_each_kind_and_students_do_not(self):
+        submission = self.submit(self.attempts[0], ORIGINAL)
+        self.client.force_login(self.students[0])
+        self.post([{"kind": "window_blur"}, {"kind": "window_focus"}, {"kind": "window_blur"},
+                   {"kind": "fullscreen_exit"}, {"kind": "blur"}])
+        for url in (reverse("assessments:solve", args=[self.attempts[0].pk, self.problem.pk]),
+                    reverse("assessments:api_submission", args=[submission.pk])):
+            body = self.client.get(url).content.decode()
+            self.assertNotIn("Clicked into another window", body, url)
+            self.assertNotIn("Left fullscreen</td>", body, url)
+        self.client.force_login(self.teacher)
+        detail = self.client.get(reverse("submissions:detail", args=[submission.pk]))
+        for label, count in (("Left the page", 1), ("Clicked into another window", 2),
+                             ("Came back to the window", 1), ("Left fullscreen", 1)):
+            self.assertContains(detail, f"<td>{label}</td><td>{count}</td>", html=False)
+
+    def test_the_notice_names_window_switches_and_fullscreen(self):
+        self.client.force_login(self.students[0])
+        page = self.client.get(reverse("assessments:solve", args=[self.attempts[0].pk, self.problem.pk]))
+        self.assertContains(page, "click into another window, or leave fullscreen")
+        self.assertContains(page, 'id="fullscreen"')
+
+    def test_the_page_script_records_the_new_kinds(self):
+        from django.contrib.staticfiles import finders
+
+        with open(finders.find("assessments/solve.js"), encoding="utf-8") as handle:
+            script = handle.read()
+        for kind in self.NEW_KINDS:
+            self.assertIn(f'logEvent("{kind}")', script)

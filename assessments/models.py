@@ -143,16 +143,20 @@ class Draft(models.Model):
 
 
 class IntegrityEvent(models.Model):
-    """A browser event recorded on the solve view (paste, leaving or returning to the page). Staff only."""
+    """A browser event recorded on the solve view (paste, tab or window switch, leaving fullscreen). Staff only."""
 
     class Kind(models.TextChoices):
         PASTE = "paste", "Paste"
         BLUR = "blur", "Left the page"
         FOCUS = "focus", "Returned to the page"
+        # The page stays visible but another window (another app, a second monitor) has the focus.
+        WINDOW_BLUR = "window_blur", "Clicked into another window"
+        WINDOW_FOCUS = "window_focus", "Came back to the window"
+        FULLSCREEN_EXIT = "fullscreen_exit", "Left fullscreen"
 
     attempt = models.ForeignKey(Attempt, on_delete=models.CASCADE, related_name="integrity_events")
     problem = models.ForeignKey(Problem, on_delete=models.CASCADE, related_name="+")
-    kind = models.CharField(max_length=8, choices=Kind.choices)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
     detail = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
 

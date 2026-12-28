@@ -50,13 +50,14 @@
     {% endfor %}
   </section>
   <section class="pane right">
-    <p class="integrity-notice" role="note"><strong>Integrity notice:</strong> while you work on this page, your teacher can see how often you paste into the editor (and how many characters, not what you pasted) and when you leave or return to this page. Your submitted code may also be compared with other students' code.</p>
+    <p class="integrity-notice" role="note"><strong>Integrity notice:</strong> while you work on this page, your teacher can see how often you paste into the editor (and how many characters, not what you pasted) and when you leave or return to this page, click into another window, or leave fullscreen. Your submitted code may also be compared with other students' code.</p>
     <div>
       <label>Language
         <select id="language" {% if not active %}disabled{% endif %}>
           {% for code, label in languages %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
         </select>
       </label>
+      <button type="button" id="fullscreen" hidden>Full screen</button>
       <span id="save-status" aria-live="polite"></span>
     </div>
     <textarea id="code" spellcheck="false" {% if not active %}readonly{% endif %}></textarea>

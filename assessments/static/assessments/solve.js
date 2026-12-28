@@ -55,8 +55,9 @@
   }
 
   // ------------------------------------------------------------ activity log (for the judge)
-  // Records pastes into the editor and leaving/returning to the page. Only counts and lengths
-  // are sent, never the pasted text. Events are batched and flushed every 10 seconds.
+  // Records pastes into the editor, leaving/returning to the page (tab switch), clicking into another
+  // window while the page stays visible, and leaving fullscreen. Only counts and lengths are sent,
+  // never the pasted text. Events are batched and flushed every 10 seconds.
   var pendingEvents = [];
   function logEvent(kind, detail) {
     if (!cfg.active || pendingEvents.length >= 50) { return; }
@@ -85,6 +86,32 @@
     if (document.hidden) { flushEvents(); }
   });
   window.addEventListener("pagehide", flushEvents);
+  // A window blur while the page is still visible means another window took the focus. A tab switch
+  // also blurs the window, but then the page is hidden and visibilitychange has recorded it.
+  var leftWindow = false;
+  window.addEventListener("blur", function () {
+    setTimeout(function () {
+      if (!document.hidden && !document.hasFocus()) { leftWindow = true; logEvent("window_blur"); }
+    }, 150);
+  });
+  window.addEventListener("focus", function () {
+    if (leftWindow) { leftWindow = false; logEvent("window_focus"); }
+  });
+  // Fullscreen is optional: the student can enter it, and leaving it is recorded.
+  var fullscreenButton = document.getElementById("fullscreen");
+  if (fullscreenButton && document.fullscreenEnabled && cfg.active) {
+    fullscreenButton.hidden = false;
+    fullscreenButton.addEventListener("click", function () {
+      if (document.fullscreenElement) { document.exitFullscreen(); } else { document.documentElement.requestFullscreen(); }
+    });
+    var wasFullscreen = false;
+    document.addEventListener("fullscreenchange", function () {
+      var now = Boolean(document.fullscreenElement);
+      if (wasFullscreen && !now) { logEvent("fullscreen_exit"); }
+      wasFullscreen = now;
+      fullscreenButton.textContent = now ? "Leave full screen" : "Full screen";
+    });
+  }
 
   // ------------------------------------------------------------ autosave
   var saveTimer = null;
