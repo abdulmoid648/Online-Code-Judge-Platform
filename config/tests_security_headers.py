@@ -34,6 +34,15 @@ class SecurityHeaderTests(TestCase):
         self.assertEqual(response["X-Frame-Options"], "DENY")
         self.assertEqual(response["Referrer-Policy"], "same-origin")
 
+    def test_the_django_admin_has_no_script_policy_but_keeps_the_other_headers(self):
+        # Its own inline scripts carry no nonce, so a script rule would break it.
+        response = self.client.get("/admin/login/")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Content-Security-Policy", response)
+        self.assertIn("camera=()", response["Permissions-Policy"])
+        self.assertEqual(response["X-Frame-Options"], "DENY")
+        self.assertIn("Content-Security-Policy", self.client.get("/admin-not-really/"))
+
     def test_each_request_gets_a_new_nonce(self):
         first = policy(self.client.get(reverse("accounts:login")))["script-src"]
         second = policy(self.client.get(reverse("accounts:login")))["script-src"]

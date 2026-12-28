@@ -38,7 +38,7 @@ class SecurityHeadersMiddleware:
         if not request.path.startswith("/admin/"):
             response.setdefault("Content-Security-Policy", content_security_policy(request.csp_nonce))
         response.setdefault("Permissions-Policy", PERMISSIONS_POLICY)
-        response.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        # Cross-Origin-Opener-Policy: same-origin comes from Django's SecurityMiddleware.
         response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         user = getattr(request, "user", None)
         # Signed-in pages can hold code, marks and personal data: never keep them in a shared cache.
