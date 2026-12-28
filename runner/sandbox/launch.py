@@ -20,7 +20,8 @@ import threading
 import time
 
 TRAILER_MARK = "@@OCJP-TRAILER@@"
-WORKDIR = "/tmp"
+# Bandit B108 accepted: a private tmpfs inside a fresh, single-use sandbox container.
+WORKDIR = "/tmp"  # nosec B108
 STDERR_CAP = 8192
 COMPILE_OUTPUT_CAP = 8192
 

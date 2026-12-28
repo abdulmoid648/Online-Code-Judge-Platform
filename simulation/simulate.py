@@ -276,7 +276,8 @@ def until(condition, seconds):
 def released_emails(room):
     """Recipients of this run's results emails, read from the mail catcher."""
     query = urllib.parse.urlencode({"query": f'subject:"{room.title}"', "limit": 5000})
-    with urllib.request.urlopen(f"{MAILPIT}/api/v1/search?{query}", timeout=30) as reply:
+    # Bandit B310 accepted: a load-test tool; MAILPIT is the operator's own SIM_MAILPIT_URL.
+    with urllib.request.urlopen(f"{MAILPIT}/api/v1/search?{query}", timeout=30) as reply:  # nosec B310
         messages = json.load(reply)["messages"]
     return [to["Address"] for message in messages for to in message["To"]]
 

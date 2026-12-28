@@ -97,8 +97,8 @@ jobs:
           detect --source /repo --redact --verbose --report-format json --report-path /repo/gitleaks.json
       - name: Build the images to scan
         run: |
-          docker build -t ocjp-web:ci .
-          docker build -t ocjp-runner:ci ./runner
+          docker build --pull -t ocjp-web:ci .
+          docker build --pull -t ocjp-runner:ci ./runner
       - name: Image vulnerabilities (Trivy, HIGH and CRITICAL with a fix available)
         run: |
           for image in ocjp-web:ci ocjp-runner:ci; do
