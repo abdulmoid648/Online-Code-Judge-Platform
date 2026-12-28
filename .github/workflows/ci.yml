@@ -70,6 +70,53 @@ jobs:
       - name: Stop stack
         if: always()
         run: docker compose down --volumes --remove-orphans
+  security:
+    # Dependency, code, secret and image scanning. docs/security-scanning.md lists the tools and findings.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # gitleaks scans the whole history
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install scanners
+        run: pip install pip-audit==2.7.3 bandit==1.8.0
+      - name: Dependencies with known vulnerabilities (pip-audit)
+        run: pip-audit -r requirements.txt --desc on --format markdown --output pip-audit.md || { cat pip-audit.md; exit 1; }
+      - name: Python security issues (Bandit, medium severity and above)
+        run: >
+          bandit -r . -ll
+          -x "./.git,*/migrations/*,*/tests*.py"
+          -f txt -o bandit.txt || { cat bandit.txt; exit 1; }
+      - name: Secrets in the git history (gitleaks)
+        run: >
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2
+          detect --source /repo --redact --verbose --report-format json --report-path /repo/gitleaks.json
+      - name: Build the images to scan
+        run: |
+          docker build -t ocjp-web:ci .
+          docker build -t ocjp-runner:ci ./runner
+      - name: Image vulnerabilities (Trivy, HIGH and CRITICAL with a fix available)
+        run: |
+          for image in ocjp-web:ci ocjp-runner:ci; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" aquasec/trivy:0.58.1 \
+              image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress \
+              --format table --output "/out/trivy-${image%%:*}.txt" "$image" || { cat "trivy-${image%%:*}.txt"; exit 1; }
+          done
+      - name: Upload the scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports
+          path: |
+            pip-audit.md
+            bandit.txt
+            gitleaks.json
+            trivy-*.txt
+          if-no-files-found: ignore
   simulation:
     # A small class takes a test. docs/simulation.md explains the checks.
     runs-on: ubuntu-latest
