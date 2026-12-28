@@ -21,7 +21,7 @@ from submissions.emails import send_results_released
 from submissions.models import Submission
 from submissions.scoring import pick_counted
 from submissions.similarity import DEFAULT_THRESHOLD, MIN_TOKENS
-from submissions.tasks import check_similarity, enqueue_judging
+from submissions.tasks import STUCK_AFTER, check_similarity, enqueue_judging
 
 teacher_or_admin = role_required("teacher", "admin")
 
@@ -224,15 +224,20 @@ def queue_status(request):
     counts = dict(Submission.objects.values_list("status").annotate(n=Count("id")).values_list("status", "n"))
     oldest = Submission.objects.filter(status=Submission.Status.QUEUED).aggregate(oldest=Min("created_at"))["oldest"]
     try:
-        workers = celery_app.control.ping(timeout=1) or []
+        stats = celery_app.control.inspect(timeout=1).stats() or {}
     except Exception:  # noqa: BLE001 - the page must render even when the broker is down
-        workers = []
-    recent_failures = (Submission.objects.filter(verdict=Verdict.INTERNAL_ERROR)
-                       .select_related("student", "problem").order_by("-created_at")[:20])
+        stats = {}
+    failed = Submission.objects.filter(status=Submission.Status.FINISHED, verdict=Verdict.INTERNAL_ERROR)
+    recent_failures = failed.select_related("student", "problem").order_by("-created_at")[:20]
+    stuck_since = timezone.now() - STUCK_AFTER
     return render(request, "submissions/queue.html", {
         "counts": {status: counts.get(status, 0) for status in Submission.Status.values},
+        # Failed: the platform could not judge it even after retries (an internal error, never the student's).
+        "failed": failed.count(),
+        "stuck": Submission.objects.filter(status__in=[Submission.Status.QUEUED, Submission.Status.RUNNING],
+                                           created_at__lt=stuck_since).count(),
         "oldest_age": (timezone.now() - oldest) if oldest else None,
-        "workers": [name for item in workers for name in item],
+        "workers": [(name, (info.get("pool") or {}).get("max-concurrency")) for name, info in sorted(stats.items())],
         "runner_ok": HttpRunner().healthy(timeout=2),
         "recent_failures": recent_failures,
     })
