@@ -1,7 +1,10 @@
 """The v4 judge prompt: few-shot examples (PBL 3.6.6) that show the model the exact reply format and each flag."""
 
 import json
+import os
 import re
+import subprocess
+import sys
 
 from django.conf import settings
 from django.test import SimpleTestCase
@@ -17,7 +20,12 @@ class FewShotPromptTests(SimpleTestCase):
         self.examples = [json.loads(raw) for raw in EXAMPLE_RE.findall(self.template)]
 
     def test_v4_is_the_default(self):
-        self.assertEqual(settings.AI_JUDGE_PROMPT_VERSION, "v4")
+        # Checked in a fresh process without the variable, so a local .env that still says v3 does not matter.
+        env = {key: value for key, value in os.environ.items() if key != "AI_JUDGE_PROMPT_VERSION"}
+        script = "import django; django.setup(); from django.conf import settings; print(settings.AI_JUDGE_PROMPT_VERSION)"
+        result = subprocess.run([sys.executable, "-c", script], env=env | {"DJANGO_SETTINGS_MODULE": "config.settings"},
+                                cwd=settings.BASE_DIR, capture_output=True, text=True, timeout=60, check=True)
+        self.assertEqual(result.stdout.strip(), "v4")
 
     def test_there_are_four_examples_and_each_passes_the_strict_validator(self):
         self.assertEqual(len(self.examples), 4)
