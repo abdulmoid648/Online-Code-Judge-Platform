@@ -55,7 +55,8 @@ class HttpRunner:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            # Bandit B310 accepted: the URL is settings.RUNNER_URL, which settings.py restricts to http(s).
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:  # nosec B310
                 return json.load(response)
         except urllib.error.HTTPError as exc:
             # Never include the response body: it could echo request content.
@@ -96,7 +97,7 @@ class HttpRunner:
 
     def healthy(self, timeout=2):
         try:
-            with urllib.request.urlopen(f"{self.url}/health", timeout=timeout) as response:
+            with urllib.request.urlopen(f"{self.url}/health", timeout=timeout) as response:  # nosec B310
                 return response.status == 200
         except (urllib.error.URLError, OSError, ValueError):
             return False
