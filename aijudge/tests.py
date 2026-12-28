@@ -2,6 +2,7 @@ import json
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
@@ -119,7 +120,7 @@ class ReviewFlowTests(TestCase):
     def test_valid_review_combines_score(self):
         review = review_submission(self.submission.pk, provider=MockProvider([reply(score=80)]))
         self.assertEqual(review.status, AIReview.Status.DONE)
-        self.assertEqual(review.prompt_version, "v3")
+        self.assertEqual(review.prompt_version, settings.AI_JUDGE_PROMPT_VERSION)
         self.submission.refresh_from_db()
         self.assertEqual(self.submission.ai_score, Decimal(80))
         self.assertEqual(self.submission.final_score, Decimal("56.00"))  # 0.8*50 + 0.2*80

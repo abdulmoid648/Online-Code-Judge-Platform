@@ -89,7 +89,7 @@ AI_BASE_URL = os.getenv("AI_BASE_URL", "http://ollama:11434/v1")
 AI_MODEL = os.getenv("AI_MODEL", "qwen2.5-coder:1.5b")
 AI_API_KEY = os.getenv("AI_API_KEY", "")
 AI_TIMEOUT_S = int(os.getenv("AI_TIMEOUT_S", "60"))
-AI_JUDGE_PROMPT_VERSION = os.getenv("AI_JUDGE_PROMPT_VERSION", "v3")
+AI_JUDGE_PROMPT_VERSION = os.getenv("AI_JUDGE_PROMPT_VERSION", "v4")
 CELERY_BEAT_SCHEDULE = {
     # Deadline auto-submit backstop: finalizes expired attempts even when no browser is open.
     "sweep-expired-attempts": {"task": "submissions.tasks.sweep_expired_attempts", "schedule": 60.0},
