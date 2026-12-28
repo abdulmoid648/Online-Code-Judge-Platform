@@ -64,6 +64,8 @@ class MockProvider:
 
 
 def get_provider():
-    if not settings.AI_ENABLED:
+    from siteconfig.services import ai_switched_on
+
+    if not ai_switched_on():
         return None
     return OpenAICompatibleProvider()

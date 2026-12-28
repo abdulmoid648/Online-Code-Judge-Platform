@@ -9,7 +9,6 @@ import json
 import re
 from datetime import timedelta
 
-from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -18,6 +17,7 @@ from aijudge.providers import ProviderError, get_provider
 from aijudge.service import EMAIL_RE, fill, load_prompt
 from assessments.models import Attempt, Hint
 from assessments.services import RuleError, check_code, check_language, require_active
+from siteconfig.services import ai_switched_on
 
 PROMPT_VERSION = "hint_v1"
 MAX_HINT_CHARS = 600
@@ -33,7 +33,7 @@ CODE_RE = re.compile(
 
 
 def hints_available(assessment):
-    return settings.AI_ENABLED and assessment.max_hints > 0
+    return assessment.max_hints > 0 and ai_switched_on()
 
 
 def counted_hints(attempt):

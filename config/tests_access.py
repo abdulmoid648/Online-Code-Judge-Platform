@@ -59,6 +59,7 @@ OWN_ATTEMPT = {
 }
 ADMIN = {
     "accounts:admin_portal": ("get", ()), "accounts:import_students": ("get", ()), "submissions:queue": ("get", ()),
+    "accounts:platform_settings": ("get", ()), "accounts:send_test_email": ("post", ()),
 }
 # Teachers only: an admin has a separate portal.
 TEACHER = {"accounts:teacher_portal": ("get", ())}
@@ -153,7 +154,7 @@ class EveryUrlAccessTests(TestCase):
     def test_owner_and_admin_can_open_every_page(self):
         pages = {name: page for name, page in (STAFF | OWNER).items() if page[0] == "get"}
         self.assert_all(pages, self.owner, 200)
-        self.assert_all(pages | ADMIN, self.admin, 200)
+        self.assert_all(pages | {name: page for name, page in ADMIN.items() if page[0] == "get"}, self.admin, 200)
 
     def test_admin_sees_every_test_and_every_students_code(self):
         self.client.force_login(self.admin)

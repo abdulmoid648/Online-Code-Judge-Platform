@@ -1,0 +1,25 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Platform settings</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
+<body>
+{% include "partials/topbar.html" %}
+<main>
+  <h1>Platform settings</h1>
+  <p><a href="{% url 'accounts:admin_portal' %}">Administrator</a></p>
+  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% if not server_ai %}<p><strong>The server has no AI configured (AI_ENABLED is off), so the AI stays off whatever this box says.</strong></p>{% endif %}
+    <button type="submit">Save settings</button>
+  </form>
+  {% if config.updated_by %}<p>Last changed {{ config.updated_at }} by {{ config.updated_by.email }}.</p>{% endif %}
+  <h2>Email</h2>
+  <p>The mail server is set in the environment (<code>EMAIL_*</code> in <code>.env</code>), so its password never sits in the database.</p>
+  <table>
+    <tbody>{% for name, value in email.items %}<tr><th scope="row">{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <form method="post" action="{% url 'accounts:send_test_email' %}">{% csrf_token %}<button type="submit">Send a test email to me</button></form>
+</main>
+</body>
+</html>

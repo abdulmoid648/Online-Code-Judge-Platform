@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "assessments.apps.AssessmentsConfig",
     "submissions.apps.SubmissionsConfig",
     "aijudge.apps.AijudgeConfig",
+    "siteconfig.apps.SiteconfigConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
