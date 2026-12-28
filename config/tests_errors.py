@@ -31,6 +31,10 @@ def plain_bad_request(request):
     return HttpResponseBadRequest("Choose a CSV file <b>now</b>.")
 
 
+def markup_forbidden(request):
+    return HttpResponseForbidden("Not for <b>you</b>.")
+
+
 def json_forbidden(request):
     return JsonResponse({"error": "not yours"}, status=403)
 
@@ -41,7 +45,7 @@ def full_page_forbidden(request):
 
 urlpatterns = [
     path("t/boom/", boom), path("t/denied/", denied), path("t/plain/", plain_forbidden),
-    path("t/bad/", plain_bad_request), path("t/json/", json_forbidden), path("t/full/", full_page_forbidden),
+    path("t/bad/", plain_bad_request), path("t/markup/", markup_forbidden), path("t/json/", json_forbidden), path("t/full/", full_page_forbidden),
     path("", include("config.urls")),
 ]
 
@@ -81,10 +85,13 @@ class ErrorPageTests(TestCase):
         self.assertContains(response, "You do not have permission to access this test.", status_code=403)
 
     def test_the_message_is_escaped(self):
-        response = self.client.get("/t/bad/")
-        self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "Choose a CSV file &lt;b&gt;now&lt;/b&gt;.", status_code=400)
-        self.assertNotContains(response, "<b>now</b>", status_code=400)
+        for url, status, escaped, raw in (("/t/bad/", 400, "Choose a CSV file &lt;b&gt;now&lt;/b&gt;.", "<b>now</b>"),
+                                          ("/t/markup/", 403, "Not for &lt;b&gt;you&lt;/b&gt;.", "<b>you</b>")):
+            with self.subTest(url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, status)
+                self.assertContains(response, escaped, status_code=status)
+                self.assertNotContains(response, raw, status_code=status)
 
     def test_json_and_full_pages_are_left_alone(self):
         self.assertEqual(self.client.get("/t/json/").json(), {"error": "not yours"})

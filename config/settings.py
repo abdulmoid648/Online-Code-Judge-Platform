@@ -148,8 +148,10 @@ LOGGING = {
         "text": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"},
     },
     "handlers": {
-        "console": {"class": "logging.StreamHandler",
-                    "formatter": "text" if os.getenv("LOG_FORMAT", "json") == "text" else "json"},
+        # Tests expect many 403s and 404s; printing each would bury real failures. assertLogs still sees them.
+        "console": {"class": "logging.NullHandler"} if TESTING else {
+            "class": "logging.StreamHandler",
+            "formatter": "text" if os.getenv("LOG_FORMAT", "json") == "text" else "json"},
     },
     "root": {"handlers": ["console"], "level": LOG_LEVEL},
     "loggers": {
