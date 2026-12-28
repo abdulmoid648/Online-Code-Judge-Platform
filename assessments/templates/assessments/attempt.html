@@ -12,6 +12,7 @@
     <p>This attempt is closed{% if attempt.finalized_at %} (finished {{ attempt.finalized_at }}){% endif %}.{% if not assessment.results_released_at %} Results appear here after your teacher releases them.{% endif %}</p>
   {% endif %}
   {% if assessment.description %}<p>{{ assessment.description|linebreaksbr }}</p>{% endif %}
+  {% include "assessments/partials/ai_notice.html" %}
   <table>
     <thead><tr><th>#</th><th>Problem</th><th>Marks</th><th>Latest submission</th>{% if released %}<th>Score</th><th>Feedback</th>{% endif %}</tr></thead>
     <tbody>

@@ -63,7 +63,12 @@ class MockProvider:
         return reply
 
 
+def ai_enabled():
+    """Whether AI features are switched on. Pages use this to tell students that AI is used."""
+    return settings.AI_ENABLED
+
+
 def get_provider():
-    if not settings.AI_ENABLED:
+    if not ai_enabled():
         return None
     return OpenAICompatibleProvider()
