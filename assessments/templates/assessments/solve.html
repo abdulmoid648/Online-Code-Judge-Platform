@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ problem.title }} - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">
 <link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.css' %}">
-<style>
+<style nonce="{{ csp_nonce }}">
   body { margin: 0; }
   header { display: flex; gap: 1rem; align-items: center; padding: .6rem 1.25rem; background: #111827; color: #e5e7eb; flex-wrap: wrap; }
   header a { color: #c7d2fe; text-decoration: none; padding: .2rem .55rem; border-radius: 6px; }
@@ -60,7 +60,7 @@
       <span id="save-status" aria-live="polite"></span>
     </div>
     <textarea id="code" spellcheck="false" {% if not active %}readonly{% endif %}></textarea>
-    <details><summary>Custom input for Run (optional)</summary><textarea id="custom-input" rows="4" style="width:100%"></textarea></details>
+    <details><summary>Custom input for Run (optional)</summary><textarea id="custom-input" class="full-width" rows="4"></textarea></details>
     <div>
       <button type="button" id="run-btn" {% if not active %}disabled{% endif %}>Run (public examples)</button>
       <button type="button" id="submit-btn" {% if not active %}disabled{% endif %}>Submit (all tests)</button>
@@ -80,7 +80,7 @@
   </section>
 </div>
 {{ editor_state|json_script:"editor-state" }}
-<script>
+<script nonce="{{ csp_nonce }}">
 window.SOLVE = {
   active: {{ active|yesno:"true,false" }},
   csrf: "{{ csrf_token }}",
