@@ -26,13 +26,13 @@ This starts the web app (http://localhost:8000), PostgreSQL, Redis, the Celery j
 |---|---|
 | Start | `docker compose up --build` (add `-d` to run in the background) |
 | Migrate | `docker compose exec web python manage.py migrate` (also runs automatically on start) |
-| Seed demo data | `docker compose exec web python manage.py seed` (safe to run again; nothing is duplicated) |
-| Seed a real deployment | `docker compose exec web python manage.py seed --essentials`: only the administrator (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) and the problem bank; works with `DEBUG=False` |
+| Seed demo data | `docker compose exec web python manage.py seed --demo` (safe to run again; nothing is duplicated) |
+| Seed a real deployment | `docker compose exec web python manage.py seed`: only the administrator (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) and the problem bank; works with `DEBUG=False`. Demo accounts need `--demo`. |
 | Run all tests | `docker compose exec web python manage.py test` |
 | Health | http://localhost:8000/health/ (database, queue, worker, runner, mail) |
 | Stop | `docker compose down` (keeps data; `down -v` deletes the database volume) |
 
-## Demo accounts (created by the seed)
+## Demo accounts (created by `seed --demo`)
 
 Passwords come from `.env.example` and are demo-only values for a local stack.
 

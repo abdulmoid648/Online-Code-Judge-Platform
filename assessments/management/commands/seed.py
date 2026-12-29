@@ -1,13 +1,13 @@
 """Seed the database. Safe to run any number of times: everything is looked up by a natural key.
 
-Two modes:
-
-    docker compose exec web python manage.py seed --essentials
-        Only what a real deployment needs: one administrator (ADMIN_EMAIL / ADMIN_PASSWORD) and the
-        problem bank, owned by that administrator. No demo accounts, test or submissions, so it also
-        runs with DEBUG=False.
+Two modes. Demo accounts are created only when --demo is given (PBL 5.6):
 
     docker compose exec web python manage.py seed
+        Only what a real deployment needs: one administrator (ADMIN_EMAIL / ADMIN_PASSWORD) and the
+        problem bank, owned by that administrator. No demo accounts, test or submissions, so it also
+        runs with DEBUG=False. Refused if no administrator password is set.
+
+    docker compose exec web python manage.py seed --demo
         The full demo: the administrator (DEMO_ADMIN_*), two judges, ten students, the problem bank,
         a test that is open now and sample submissions. Refused with DEBUG=False unless
         DEMO_ALLOW_SEED=true.
@@ -54,16 +54,18 @@ SAMPLE_SUBMISSIONS = [
 
 
 class Command(BaseCommand):
-    help = ("Create demo accounts, problems, a ready test and sample submissions, or with --essentials only "
-            "the administrator and the problem bank (idempotent).")
+    help = ("Create the administrator and the problem bank, or with --demo also demo accounts, a ready test "
+            "and sample submissions (idempotent).")
 
     def add_arguments(self, parser):
-        parser.add_argument("--essentials", action="store_true",
-                            help="Only the administrator and the problem bank. Safe for a real deployment.")
-        parser.add_argument("--no-samples", action="store_true", help="Skip the sample submissions.")
+        parser.add_argument("--demo", action="store_true",
+                            help="Also create demo judges and students, a ready test and sample submissions.")
+        parser.add_argument("--no-samples", action="store_true", help="With --demo: skip the sample submissions.")
 
     def handle(self, *args, **options):
-        if options["essentials"]:
+        if not options["demo"]:
+            if options["no_samples"]:
+                raise CommandError("--no-samples only applies with --demo.")
             self.essentials()
             return
         passwords = {key: os.getenv(key, "") for key in ("DEMO_ADMIN_PASSWORD", "DEMO_TEACHER_PASSWORD",

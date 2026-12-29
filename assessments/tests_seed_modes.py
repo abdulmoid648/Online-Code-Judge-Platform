@@ -1,6 +1,6 @@
-"""Tests for ``seed --essentials``, the maximum-size seed inputs, and .env.example completeness.
+"""Tests for ``seed`` without ``--demo``, the maximum-size seed inputs, and .env.example completeness.
 
-The demo mode keeps its own tests in tests_seed.py. These reuse its fake runner, so publishing
+The demo mode (``seed --demo``) keeps its own tests in tests_seed.py. These reuse its fake runner, so publishing
 is checked without executing code.
 """
 
@@ -43,7 +43,7 @@ class EssentialsSeedTests(TestCase):
 
     def seed(self):
         errors = StringIO()
-        call_command("seed", "--essentials", stdout=StringIO(), stderr=errors)
+        call_command("seed", stdout=StringIO(), stderr=errors)
         self.assertEqual(errors.getvalue(), "")
 
     def test_creates_only_the_admin_and_the_problem_bank(self):
@@ -56,6 +56,19 @@ class EssentialsSeedTests(TestCase):
         self.assertTrue(admin.check_password(ADMIN_ENV["ADMIN_PASSWORD"]))
         self.assertEqual(set(Problem.objects.values_list("created_by", flat=True)), {admin.pk})
         self.assertEqual(set(Problem.objects.values_list("status", flat=True)), {Problem.Status.PUBLISHED})
+
+    @override_settings(DEBUG=True)
+    def test_demo_accounts_need_the_demo_flag_even_with_debug(self):
+        os.environ.update(DEMO_TEACHER_PASSWORD="Demo-Judge-Pass-1234", DEMO_STUDENT_PASSWORD="Demo-Student-Pass-1234",
+                          DEMO_ALLOW_SEED="true")
+        self.seed()
+        self.assertEqual(list(User.objects.values_list("role", flat=True)), ["admin"])
+        self.assertEqual(counts()["tests"], 0)
+
+    def test_no_samples_without_demo_is_refused(self):
+        with self.assertRaisesMessage(CommandError, "--no-samples only applies with --demo"):
+            call_command("seed", "--no-samples", stdout=StringIO(), stderr=StringIO())
+        self.assertEqual(User.objects.count(), 0)
 
     def test_running_twice_creates_no_duplicates(self):
         self.seed()
