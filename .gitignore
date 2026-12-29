@@ -8,3 +8,7 @@ staticfiles/
 Assignment_2.pdf
 *.pdf
 *.docx
+
+# OWASP ZAP reports (docs/zap-scan.md)
+zap-report.html
+zap-report.json
