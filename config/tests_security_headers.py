@@ -26,22 +26,26 @@ class SecurityHeaderTests(TestCase):
         self.assertRegex(rules["script-src"], r"^'self' 'nonce-[\w-]{16,}'$")
         self.assertNotIn("unsafe-inline", rules["script-src"])
         self.assertNotIn("unsafe-eval", rules["script-src"])
+        self.assertEqual(rules["style-src"], rules["script-src"])  # 'self' and the same nonce, no 'unsafe-inline'
         self.assertIn("camera=()", response["Permissions-Policy"])
         self.assertIn("fullscreen=(self)", response["Permissions-Policy"])
         self.assertEqual(response["Cross-Origin-Opener-Policy"], "same-origin")
         self.assertEqual(response["Cross-Origin-Resource-Policy"], "same-origin")
+        self.assertEqual(response["Cross-Origin-Embedder-Policy"], "require-corp")
         self.assertEqual(response["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response["X-Frame-Options"], "DENY")
         self.assertEqual(response["Referrer-Policy"], "same-origin")
 
-    def test_the_django_admin_has_no_script_policy_but_keeps_the_other_headers(self):
-        # Its own inline scripts carry no nonce, so a script rule would break it.
+    def test_the_django_admin_keeps_inline_styles_but_not_inline_scripts(self):
+        # Its change list has a <style> block without our nonce, and its jQuery writes style attributes.
         response = self.client.get("/admin/login/")
         self.assertEqual(response.status_code, 200)
-        self.assertNotIn("Content-Security-Policy", response)
+        rules = policy(response)
+        self.assertRegex(rules["script-src"], r"^'self' 'nonce-[\w-]{16,}'$")
+        self.assertEqual(rules["style-src"], "'self' 'unsafe-inline'")
+        self.assertEqual(rules["frame-ancestors"], "'none'")
         self.assertIn("camera=()", response["Permissions-Policy"])
-        self.assertEqual(response["X-Frame-Options"], "DENY")
-        self.assertIn("Content-Security-Policy", self.client.get("/admin-not-really/"))
+        self.assertNotIn("unsafe-inline", policy(self.client.get("/admin-not-really/"))["style-src"])
 
     def test_each_request_gets_a_new_nonce(self):
         first = policy(self.client.get(reverse("accounts:login")))["script-src"]
@@ -86,7 +90,7 @@ class SecurityHeaderTests(TestCase):
                 html = response.content.decode()
                 inline = re.findall(r"<script(?![^>]*\bsrc=)(?![^>]*application/json)([^>]*)>", html)
                 self.assertTrue(inline, url)
-                for attributes in inline:
+                for attributes in inline + re.findall(r"<style([^>]*)>", html):
                     self.assertIn(f'nonce="{nonce}"', attributes)
 
     def test_no_template_uses_inline_event_handlers(self):
@@ -94,7 +98,8 @@ class SecurityHeaderTests(TestCase):
 
         from django.conf import settings
 
-        handler = re.compile(r"\son(submit|click|change|load|input)=", re.IGNORECASE)
+        # A style="..." attribute cannot carry a nonce, so the Content-Security-Policy would block it too.
+        handler = re.compile(r"\s(on(submit|click|change|load|input)|style)=", re.IGNORECASE)
         found = [str(path) for path in Path(settings.BASE_DIR).rglob("templates/**/*.html")
                  if handler.search(path.read_text(encoding="utf-8"))]
         self.assertEqual(found, [])

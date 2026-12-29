@@ -1,7 +1,7 @@
 """Security headers on every response (PBL 4.2), and the per-request nonce that lets our few inline scripts run.
 
-Content-Security-Policy allows scripts only from this site or with this request's nonce, so an injected
-<script> or onclick="..." does not run even if a template ever failed to escape something.
+Content-Security-Policy allows scripts and styles only from this site or with this request's nonce, so an
+injected <script>, onclick="..." or style="..." does nothing even if a template ever failed to escape something.
 """
 
 import secrets
@@ -11,12 +11,13 @@ PERMISSIONS_POLICY = ", ".join(
 ) + ", fullscreen=(self)"
 
 
-def content_security_policy(nonce):
+def content_security_policy(nonce, *, admin=False):
     return "; ".join((
         "default-src 'self'",
         f"script-src 'self' 'nonce-{nonce}'",
-        # Inline style attributes are kept for simplicity; styles cannot run code.
-        "style-src 'self' 'unsafe-inline'",
+        # Django's admin has no inline scripts, but its change list has a <style> block without our nonce and its
+        # bundled jQuery writes style attributes, so only the admin keeps inline styles.
+        "style-src 'self' 'unsafe-inline'" if admin else f"style-src 'self' 'nonce-{nonce}'",
         "img-src 'self' data:",
         "font-src 'self'",
         "connect-src 'self'",
@@ -34,12 +35,13 @@ class SecurityHeadersMiddleware:
     def __call__(self, request):
         request.csp_nonce = secrets.token_urlsafe(16)
         response = self.get_response(request)
-        # The Django admin ships its own inline scripts without our nonce, so it gets no script rule.
-        if not request.path.startswith("/admin/"):
-            response.setdefault("Content-Security-Policy", content_security_policy(request.csp_nonce))
+        response.setdefault("Content-Security-Policy",
+                            content_security_policy(request.csp_nonce, admin=request.path.startswith("/admin/")))
         response.setdefault("Permissions-Policy", PERMISSIONS_POLICY)
         # Cross-Origin-Opener-Policy: same-origin comes from Django's SecurityMiddleware.
         response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+        # Every script, style and image is served from this site, so nothing cross-origin needs to load.
+        response.setdefault("Cross-Origin-Embedder-Policy", "require-corp")
         user = getattr(request, "user", None)
         # Signed-in pages can hold code, marks and personal data: never keep them in a shared cache.
         if user is not None and user.is_authenticated and "Cache-Control" not in response:
@@ -48,5 +50,5 @@ class SecurityHeadersMiddleware:
 
 
 def csp_nonce(request):
-    """Template context: {{ csp_nonce }} for <script nonce="...">."""
+    """Template context: {{ csp_nonce }} for <script nonce="..."> and <style nonce="...">."""
     return {"csp_nonce": getattr(request, "csp_nonce", "")}

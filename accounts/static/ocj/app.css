@@ -121,3 +121,6 @@ details summary { cursor: pointer; font-weight: 600; }
 /* Verdict colours (used by the solve view and result tables) */
 .AC { color: var(--ok); font-weight: 600; }
 .WA, .RE, .CE, .TLE, .MLE, .OLE, .IE { color: var(--bad); font-weight: 600; }
+/* Small helpers instead of style="..." attributes, which the Content-Security-Policy blocks. */
+.full-width { width: 100%; }
+form.inline { display: inline; }

@@ -1,7 +1,7 @@
 {% load static %}<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Similarity - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">
-<style>.side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; } .side pre { max-height: 32rem; }</style></head>
+<style nonce="{{ csp_nonce }}">.side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; } .side pre { max-height: 32rem; }</style></head>
 <body>
 {% include "partials/topbar.html" %}
 <main>
