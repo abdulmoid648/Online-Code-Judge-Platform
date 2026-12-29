@@ -33,12 +33,13 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "config.middleware.FriendlyErrorMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "config" / "templates"],  # site-wide pages: 400, 403, 404, 500, CSRF failure
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -128,3 +129,27 @@ CACHES = {
 }
 
 AUTHENTICATION_BACKENDS = ["accounts.backends.VerifiedEmailBackend"]
+
+# Structured logs to stdout (Docker collects them): JSON lines by default, plain text with LOG_FORMAT=text.
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "json": {"()": "config.logging.JsonFormatter"},
+        "text": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"},
+    },
+    "handlers": {
+        # Tests expect many 403s and 404s; printing each would bury real failures. assertLogs still sees them.
+        "console": {"class": "logging.NullHandler"} if TESTING else {
+            "class": "logging.StreamHandler",
+            "formatter": "text" if os.getenv("LOG_FORMAT", "json") == "text" else "json"},
+    },
+    "root": {"handlers": ["console"], "level": LOG_LEVEL},
+    "loggers": {
+        # Every unhandled error and every 4xx/5xx response, with its status code.
+        "django.request": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "celery": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+    },
+}
