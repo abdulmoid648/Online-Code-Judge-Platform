@@ -61,7 +61,7 @@ class SeedCommandTests(TestCase):
 
     def seed(self, *args):
         errors = StringIO()
-        call_command("seed", *args, stdout=StringIO(), stderr=errors)
+        call_command("seed", "--demo", *args, stdout=StringIO(), stderr=errors)
         self.assertEqual(errors.getvalue(), "")  # the seed reports skipped or unpublished items here
 
     def test_running_twice_creates_no_duplicates(self):
