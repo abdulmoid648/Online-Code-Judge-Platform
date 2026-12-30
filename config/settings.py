@@ -72,6 +72,10 @@ CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://redis:6379/0")
 CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+# Submissions each worker judges at the same time. Raise it with RUNNER_MAX_PARALLEL so the runner keeps up.
+CELERY_WORKER_CONCURRENCY = int(os.getenv("WORKER_CONCURRENCY", "4"))
+if CELERY_WORKER_CONCURRENCY < 1:
+    raise ImproperlyConfigured("WORKER_CONCURRENCY must be at least 1.")
 # Tests run tasks inline so they need no worker; the running stack always uses the queue.
 CELERY_TASK_ALWAYS_EAGER = TESTING
 CELERY_TASK_EAGER_PROPAGATES = TESTING
