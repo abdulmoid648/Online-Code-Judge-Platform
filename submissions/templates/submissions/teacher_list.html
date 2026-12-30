@@ -16,7 +16,7 @@
   </form>
   <h2>Rejudge a whole problem</h2>
   {% for problem in problems %}
-    <form method="post" action="{% url 'submissions:rejudge_problem' assessment.pk problem.pk %}" style="display:inline">{% csrf_token %}<button type="submit">Rejudge {{ problem.title }}</button></form>
+    <form method="post" action="{% url 'submissions:rejudge_problem' assessment.pk problem.pk %}" class="inline">{% csrf_token %}<button type="submit">Rejudge {{ problem.title }}</button></form>
   {% endfor %}
   <h2>Submissions ({{ submissions|length }})</h2>
   <table>
