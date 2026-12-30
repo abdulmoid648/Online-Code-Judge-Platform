@@ -26,7 +26,7 @@ from assessments.services import (
 from problems.languages import SUPPORTED_LANGUAGES
 from problems.models import Problem
 from submissions.models import Submission
-from submissions.scoring import pick_counted
+from submissions.scoring import counted_score, pick_counted
 from submissions.serializers import student_view
 
 teacher_or_admin = role_required("teacher", "admin")
@@ -170,11 +170,14 @@ def attempt_overview(request, attempt_id):
     released = attempt.assessment.results_released_at is not None
     rows, total = [], 0
     for problem in problems:
-        counted = pick_counted(grouped.get(problem.pk, []), attempt.assessment.score_policy) if released else None
-        if counted is not None and counted.effective_score is not None:
-            total += counted.effective_score
+        items = grouped.get(problem.pk, [])
+        counted = pick_counted(items, attempt.assessment.score_policy) if released else None
+        score = counted_score(counted, items, penalty_percent=attempt.assessment.wrong_attempt_penalty_percent,
+                              marks=problem.marks)
+        if score is not None:
+            total += score
         ai = getattr(counted, "ai_review", None) if counted and attempt.assessment.show_ai_feedback else None
-        rows.append((problem, latest.get(problem.pk), counted, ai))
+        rows.append((problem, latest.get(problem.pk), counted, ai, score))
     return render(request, "assessments/attempt.html", {
         "attempt": attempt, "assessment": attempt.assessment, "rows": rows, "released": released,
         "total": total, "max_total": sum(problem.marks for problem in problems),

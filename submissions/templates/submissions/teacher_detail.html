@@ -49,7 +49,7 @@
     <thead><tr><th>#</th><th>Case</th><th>Visibility</th><th>Verdict</th><th>CPU ms</th><th>Memory KB</th><th>Input</th><th>Expected</th><th>Output</th><th>Errors</th></tr></thead>
     <tbody>
     {% for r in results %}
-      <tr><td>{{ r.position|add:1 }}</td><td>{% if r.is_custom %}custom{% else %}{{ r.test_case.name|default:"(deleted)" }}{% endif %}</td><td>{{ r.visibility }}</td><td>{{ r.get_verdict_display|default:"Ran" }}</td><td>{{ r.time_ms }}</td><td>{{ r.memory_kb }}</td>
+      <tr><td>{{ r.position|add:1 }}</td><td>{% if r.is_custom %}custom{% else %}{{ r.test_case.name|default:"(deleted)" }}{% endif %}</td><td>{{ r.visibility }}</td><td>{% if r.verdict %}{{ r.get_verdict_display }}{% elif r.is_custom %}Ran{% else %}Not run{% endif %}</td><td>{{ r.time_ms }}</td><td>{{ r.memory_kb }}</td>
         <td><pre>{{ r.test_case.input_text|truncatechars:500 }}</pre></td><td><pre>{{ r.test_case.expected_output|truncatechars:500 }}</pre></td>
         <td><pre>{{ r.stdout_excerpt|truncatechars:500 }}</pre></td><td><pre>{{ r.stderr_excerpt|truncatechars:500 }}</pre></td></tr>
     {% empty %}<tr><td colspan="10">No case results.</td></tr>{% endfor %}
