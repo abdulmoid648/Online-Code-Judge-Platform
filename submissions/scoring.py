@@ -45,8 +45,12 @@ def final_score(*, exec_score, marks, ai_weight_percent=0, ai_score=None):
 
 
 def pick_counted(submissions, policy):
-    """The submission that counts for a problem: best score or the last one submitted."""
-    finished = [item for item in submissions if item.status == "finished"]
+    """The submission that counts for a problem: best score or the last one submitted.
+
+    An Internal Error is a platform fault, so it never counts (unless a teacher set a mark for it).
+    """
+    finished = [item for item in submissions if item.status == "finished"
+                and (getattr(item, "verdict", "") != "IE" or getattr(item, "override_score", None) is not None)]
     if not finished:
         return None
     if policy == "last":

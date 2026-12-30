@@ -224,7 +224,7 @@ def solve(request, attempt_id, problem_id):
         "active": attempt.is_active(), "server_now": timezone.now(),
         "problems": attempt.assessment.ordered_problems(),
         "remaining_submits": max(0, attempt.assessment.max_submissions_per_problem - attempt.submissions.filter(
-            problem=problem, kind=Submission.Kind.SUBMIT).count()),
+            problem=problem, kind=Submission.Kind.SUBMIT).exclude(verdict="IE").count()),
         "hints_available": hints_available(attempt.assessment), "hints_left": hints_left(attempt),
     })
 
