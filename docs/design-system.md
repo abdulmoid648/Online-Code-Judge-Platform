@@ -6,7 +6,7 @@ One look for every page: public, student, teacher, administrator, Django admin, 
 
 | File | What it does |
 |---|---|
-| `accounts/static/ocj/tokens.css` | The only place colours, fonts and radii are defined, for the light, dark and automatic themes. Every page loads it. |
+| `accounts/static/ocj/tokens.css` | The only place colours, fonts and radii are defined, for the light and dark themes. Every page loads it. |
 | `accounts/static/ocj/app.css` | Shared parts: top bar, breadcrumbs, cards, tables, badges, alerts, forms, buttons, tabs. |
 | `accounts/static/ocj/auth.css`, `admin-login.css` | Sign-in cards and the split administrator sign-in. |
 | `accounts/static/ocj/admin.css` | Points Django admin's own variables at the tokens. |
@@ -24,7 +24,7 @@ One look for every page: public, student, teacher, administrator, Django admin, 
 5. The burgundy Admin pill is only for administrator pages.
 6. An email is `emails/message.html`, filled by `accounts.emails.html_version` from the plain text. Its styles are inline because mail programs ignore stylesheets.
 
-The dark values appear twice in `tokens.css`: once for a chosen theme and once for "automatic". Change both.
+Every visitor starts with the light theme. The sun and moon buttons change it and the browser remembers the choice; the device's own setting is not used.
 
 The theme switch is `admin/color_theme_toggle.html` (it replaces Django's) with `ocj/theme.js`.
 
@@ -45,7 +45,7 @@ Every static address ends in a fingerprint of the file (`config/static_storage.p
 
 ## What the tests check
 
-- `config/tests_design.py`: every text and background pair meets WCAG AA (4.5:1) in both themes, both dark blocks are equal, every token a stylesheet uses exists, signed-out and Django admin pages carry the design, no form field was left out, and email text is escaped.
+- `config/tests_design.py`: every text and background pair meets WCAG AA (4.5:1) in both themes, dark applies only when chosen, every token a stylesheet uses exists, signed-out and Django admin pages carry the design, no form field was left out, and email text is escaped.
 - `config/tests_access.py`: every page of every role loads the tokens, icon and logo, and only administrators see the Admin pill.
 - `config/tests_favicon.py`: every page template reaches a base that links the icon.
 

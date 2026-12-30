@@ -1,9 +1,9 @@
 /* "Precision DevTools" design tokens: the one place colours, fonts and radii are defined.
    Loaded by every page: config/templates/base.html and config/templates/admin/base_site.html.
 
-   The theme comes from <html data-theme="light|dark|auto">, which ocj/theme.js sets.
+   The theme comes from <html data-theme="light|dark">, which ocj/theme.js sets.
    Where a brand colour is not readable enough as words, a -text token carries the readable shade, so every
-   text pair meets WCAG AA (4.5:1). config/tests_design.py checks that, and that both dark blocks match. */
+   text pair meets WCAG AA (4.5:1). config/tests_design.py checks that. */
 
 @font-face {
   font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
@@ -47,7 +47,6 @@
   --ocj-glow: rgba(99, 102, 241, .10);
 }
 
-/* The same dark values twice: once for an explicit choice, once for "auto" on a dark system. */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --ocj-bg: #0b1120; --ocj-surface: #0f172a; --ocj-surface-muted: #111827; --ocj-border: #1e293b;
@@ -66,25 +65,4 @@
   --ocj-code-comment: #8595ab; --ocj-code-def: #93c5fd; --ocj-code-active: #131d33; --ocj-code-selection: #2b356e;
   --ocj-shadow: 0 10px 30px rgba(0, 0, 0, .35); --ocj-dot: rgba(148, 163, 184, .10);
   --ocj-glow: rgba(99, 102, 241, .16);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"], [data-theme="dark"]) {
-    color-scheme: dark;
-    --ocj-bg: #0b1120; --ocj-surface: #0f172a; --ocj-surface-muted: #111827; --ocj-border: #1e293b;
-    --ocj-control-border: #5b6b82; --ocj-text: #f1f5f9; --ocj-muted: #94a3b8; --ocj-muted-strong: #a9b6c8;
-    --ocj-primary: #6366f1; --ocj-primary-hover: #818cf8; --ocj-primary-text: #a5b4fc; --ocj-primary-solid: #4f46e5;
-    --ocj-primary-solid-hover: #5b54ea; --ocj-on-primary: #ffffff; --ocj-primary-soft: #1c2350;
-    --ocj-focus-ring: rgba(129, 140, 248, .40);
-    --ocj-success: #34d399; --ocj-success-text: #34d399; --ocj-success-bg: #0b2a2a; --ocj-success-border: #14532d;
-    --ocj-danger: #f87171; --ocj-danger-text: #fca5a5; --ocj-danger-bg: #2a1320; --ocj-danger-border: #7f1d1d;
-    --ocj-danger-solid: #b91c1c; --ocj-danger-solid-hover: #c42222; --ocj-warning: #fbbf24;
-    --ocj-warning-text: #fbbf24; --ocj-warning-bg: #221a0e; --ocj-warning-border: #78500f; --ocj-info: #60a5fa;
-    --ocj-info-text: #93c5fd; --ocj-info-bg: #10213f; --ocj-info-border: #1e40af; --ocj-neutral-text: #a9b6c8;
-    --ocj-neutral-bg: #16213a; --ocj-neutral-border: #334155; --ocj-ai: #a78bfa; --ocj-ai-text: #c4b5fd;
-    --ocj-ai-bg: #1e1840; --ocj-ai-border: #4c1d95;
-    --ocj-code-bg: #0b1120; --ocj-code-keyword: #c4b5fd; --ocj-code-string: #6ee7b7; --ocj-code-number: #fbbf24;
-    --ocj-code-comment: #8595ab; --ocj-code-def: #93c5fd; --ocj-code-active: #131d33; --ocj-code-selection: #2b356e;
-    --ocj-shadow: 0 10px 30px rgba(0, 0, 0, .35); --ocj-dot: rgba(148, 163, 184, .10);
-    --ocj-glow: rgba(99, 102, 241, .16);
-  }
 }

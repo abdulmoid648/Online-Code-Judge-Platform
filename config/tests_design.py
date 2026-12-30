@@ -53,15 +53,14 @@ class TokenTests(SimpleTestCase):
         super().setUpClass()
         with open(finders.find("ocj/tokens.css"), encoding="utf-8") as file:
             css = file.read()
-        light, chosen, system = re.search(
-            r":root {(.*?)\n}.*?:root\[data-theme=\"dark\"\] {(.*?)\n}.*?@media[^{]*{\s*:root[^{]*{(.*?)\n  }", css, re.DOTALL,
-        ).groups()
-        cls.light, cls.dark, cls.system_dark = (dict(TOKEN.findall(block)) for block in (light, chosen, system))
+        cls.css = css
+        light, dark = re.search(r':root {(.*?)\n}.*?:root\[data-theme="dark"\] {(.*?)\n}', css, re.DOTALL).groups()
+        cls.light, cls.dark = dict(TOKEN.findall(light)), dict(TOKEN.findall(dark))
 
-    def test_both_dark_blocks_hold_the_same_values(self):
+    def test_dark_changes_only_known_colours_and_only_when_chosen(self):
         self.assertGreater(len(self.dark), 40)
-        self.assertEqual(self.dark, self.system_dark)
         self.assertEqual(set(self.dark) - set(self.light), set())
+        self.assertNotIn("prefers-color-scheme", self.css)  # a dark device still starts with the light theme
 
     def test_text_and_controls_are_readable_in_both_themes(self):
         for theme, values in (("light", self.light), ("dark", self.light | self.dark)):
@@ -114,7 +113,7 @@ class PageTests(TestCase):
                 self.assertContains(response, 'class="role-pill admin"')
                 self.assertContains(response, "ocj/admin.css")
                 self.assertContains(response, 'class="theme-switch"', count=1)
-                self.assertNotContains(response, "admin/js/theme.js")  # it would save "auto" over a cleared choice
+                self.assertNotContains(response, "admin/js/theme.js")  # it would follow the device
 
     def test_audit_events_show_a_coloured_badge_and_escape_the_action(self):
         self.client.force_login(User.objects.create_superuser(email="admin@example.com", password=PASSWORD))
@@ -152,12 +151,12 @@ class HeaderTests(TestCase):
         self.client.force_login(user)
         self.html = self.client.get(reverse("accounts:dashboard")).content.decode()
 
-    def test_the_theme_switch_is_three_named_icon_buttons_without_visible_words(self):
+    def test_the_theme_switch_is_two_named_icon_buttons_without_visible_words(self):
         group = re.search(r'(?s)<div class="theme-switch" role="group" aria-label="[^"]+">(.*?)</div>', self.html).group(1)
-        self.assertEqual(re.findall(r'data-theme-choice="(\w+)"', group), ["light", "auto", "dark"])
-        self.assertEqual(group.count('aria-label="'), 3)
+        self.assertEqual(re.findall(r'data-theme-choice="(\w+)"', group), ["light", "dark"])
+        self.assertEqual(group.count('aria-label="'), 2)
         self.assertEqual(re.sub(r"<[^>]*>|\s", "", group), "")
-        self.assertEqual(self.html.count("data-theme-choice"), 3)
+        self.assertEqual(self.html.count("data-theme-choice"), 2)
 
     def test_the_theme_is_set_before_the_page_is_drawn(self):
         head = self.html[:self.html.index("<body")]
