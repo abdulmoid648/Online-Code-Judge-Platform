@@ -11,5 +11,7 @@ ALLOWED_TAGS = {
 def render_markdown(text):
     """Markdown to HTML, then sanitized with an allowlist so problem text cannot inject scripts."""
     html = markdown.markdown(text or "", extensions=["fenced_code", "tables"])
-    return mark_safe(nh3.clean(html, tags=ALLOWED_TAGS, attributes={"a": {"href", "title"}},
+    # Bandit B308 B703 accepted: the HTML is nh3's allowlist-sanitized output, not raw input.
+    return mark_safe(nh3.clean(  # nosec B308 B703
+html, tags=ALLOWED_TAGS, attributes={"a": {"href", "title"}},
                                url_schemes={"http", "https", "mailto"}, link_rel="noopener noreferrer nofollow"))

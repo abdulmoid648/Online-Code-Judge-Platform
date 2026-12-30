@@ -1,6 +1,7 @@
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -91,6 +92,10 @@ RUNS_PER_MINUTE = int(os.getenv("RUNS_PER_MINUTE", "10"))
 # (docker compose --profile ai up). With AI_ENABLED=False submissions are scored on tests only.
 AI_ENABLED = os.getenv("AI_ENABLED", "False").lower() == "true" and not TESTING
 AI_BASE_URL = os.getenv("AI_BASE_URL", "http://ollama:11434/v1")
+# The app opens these URLs with urllib, which would also follow file:// or ftp://. Allow only HTTP(S).
+for _name, _url in (("RUNNER_URL", RUNNER_URL), ("AI_BASE_URL", AI_BASE_URL)):
+    if _url and urlsplit(_url).scheme not in ("http", "https"):
+        raise ImproperlyConfigured(f"{_name} must start with http:// or https://.")
 AI_MODEL = os.getenv("AI_MODEL", "qwen2.5-coder:1.5b")
 AI_API_KEY = os.getenv("AI_API_KEY", "")
 AI_TIMEOUT_S = int(os.getenv("AI_TIMEOUT_S", "60"))

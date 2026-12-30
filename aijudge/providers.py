@@ -37,7 +37,8 @@ class OpenAICompatibleProvider:
         request = urllib.request.Request(f"{self.base_url}/chat/completions", data=json.dumps(payload).encode(),
                                          headers=headers, method="POST")
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            # Bandit B310 accepted: base_url is settings.AI_BASE_URL, which settings.py restricts to http(s).
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:  # nosec B310
                 data = json.load(response)
             return data["choices"][0]["message"]["content"]
         except urllib.error.HTTPError as exc:

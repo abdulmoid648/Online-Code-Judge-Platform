@@ -1,7 +1,8 @@
 # One image serves two roles:
 #  * the runner service (runs as root only to reach the mounted Docker socket), and
 #  * the sandbox image every untrusted run starts from (always as uid 65534, read-only, no network).
-FROM docker:27-cli AS dockercli
+# Only the docker CLI binary is copied. Keep this tag current: Trivy scans that binary (docs/security-scanning.md).
+FROM docker:29.10.2-cli AS dockercli
 
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
