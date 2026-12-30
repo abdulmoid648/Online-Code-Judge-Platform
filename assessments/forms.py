@@ -33,7 +33,7 @@ class AssessmentForm(forms.ModelForm):
             "title", "description", "starts_at", "ends_at", "duration_minutes", "allowed_languages",
             "open_to_code", "assigned_students", "max_submissions_per_problem", "scoring_mode", "score_policy",
             "wrong_attempt_penalty_percent",
-            "max_hints", "show_ai_feedback",
+            "max_hints", "show_ai_feedback", "show_leaderboard",
         )
         widgets = {"starts_at": DATETIME_INPUT, "ends_at": DATETIME_INPUT}
 

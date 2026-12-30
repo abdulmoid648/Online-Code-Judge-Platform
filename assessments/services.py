@@ -206,3 +206,21 @@ def record_integrity_events(attempt, problem, events):
         rows.append(IntegrityEvent(attempt=attempt, problem=problem, kind=event["kind"], detail=detail))
     IntegrityEvent.objects.bulk_create(rows)
     return len(rows)
+
+
+SOLVED, ATTEMPTED, NOT_ATTEMPTED = "solved", "attempted", "not_attempted"
+STATUS_LABELS = {SOLVED: "Solved", ATTEMPTED: "Attempted", NOT_ATTEMPTED: "Not attempted"}
+
+
+def problem_statuses(attempt):
+    """Each problem's status for this attempt: solved (a submission was accepted), attempted (any run or
+    submission), or not attempted. The student already sees every submission's verdict, so nothing new leaks."""
+    statuses = {problem.pk: NOT_ATTEMPTED for problem in attempt.assessment.ordered_problems()}
+    for problem_id, kind, verdict in attempt.submissions.values_list("problem_id", "kind", "verdict"):
+        if problem_id not in statuses:
+            continue
+        if kind == Submission.Kind.SUBMIT and verdict == "AC":
+            statuses[problem_id] = SOLVED
+        elif statuses[problem_id] != SOLVED:
+            statuses[problem_id] = ATTEMPTED
+    return statuses

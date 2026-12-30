@@ -3,6 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Count, Min
 from django.http import HttpResponseForbidden
@@ -21,6 +22,7 @@ from submissions.emails import send_results_released
 from submissions.models import Submission
 from submissions.scoring import counted_score, pick_counted
 from submissions.similarity import DEFAULT_THRESHOLD, MIN_TOKENS
+from submissions.standings import leaderboard_visible, masked, standings
 from submissions.tasks import check_similarity, enqueue_judging
 
 teacher_or_admin = role_required("teacher", "admin")
@@ -195,6 +197,30 @@ def results(request, pk):
         "max_total": sum(problem.marks for problem in problems),
         "pending": Submission.objects.filter(attempt__assessment=assessment).exclude(
             status=Submission.Status.FINISHED).count(),
+    })
+
+
+@login_required
+@require_GET
+@never_cache
+def leaderboard(request, pk):
+    """The owner and admins always see the standings; a student who took the test sees them only after
+    release and when the teacher switched them on, with other students' addresses masked."""
+    assessment = get_object_or_404(Assessment, pk=pk)
+    user = request.user
+    staff = user.role == "admin" or (user.role == "teacher" and assessment.owner_id == user.pk)
+    if not staff and not (user.role == "student" and leaderboard_visible(assessment)
+                          and assessment.attempts.filter(student=user).exists()):
+        return _forbidden()
+    problems, rows = gradebook(assessment)
+    entries = standings(rows)
+    for entry in entries:
+        entry["name"] = entry["student"].email if staff or entry["student"].pk == user.pk else masked(
+            entry["student"].email)
+        entry["is_me"] = entry["student"].pk == user.pk
+    return render(request, "submissions/leaderboard.html", {
+        "assessment": assessment, "entries": entries, "staff": staff, "problem_count": len(problems),
+        "max_total": sum(problem.marks for problem in problems), "visible": leaderboard_visible(assessment),
     })
 
 

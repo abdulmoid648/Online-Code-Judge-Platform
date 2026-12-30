@@ -6,7 +6,7 @@
 <main>
   <h1>Results: {{ assessment.title }}</h1>
   {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
-  <p><a href="{% url 'assessments:manage_detail' assessment.pk %}">Test</a> | <a href="{% url 'submissions:assessment_list' assessment.pk %}">Submissions</a></p>
+  <p><a href="{% url 'assessments:manage_detail' assessment.pk %}">Test</a> | <a href="{% url 'submissions:assessment_list' assessment.pk %}">Submissions</a> | <a href="{% url 'submissions:leaderboard' assessment.pk %}">Leaderboard</a></p>
   <p>Counted submission per problem: {{ assessment.get_score_policy_display|lower }}. Scoring: {{ assessment.get_scoring_mode_display|lower }}.</p>
   {% if pending %}<p><strong>{{ pending }} submission(s) are still being judged.</strong></p>{% endif %}
   <table>

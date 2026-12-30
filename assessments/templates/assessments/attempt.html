@@ -14,12 +14,13 @@
   {% if assessment.description %}<p>{{ assessment.description|linebreaksbr }}</p>{% endif %}
   {% include "assessments/partials/ai_notice.html" %}
   <table>
-    <thead><tr><th>#</th><th>Problem</th><th>Marks</th><th>Latest submission</th>{% if released %}<th>Score</th><th>Feedback</th>{% endif %}</tr></thead>
+    <thead><tr><th>#</th><th>Problem</th><th>Marks</th><th>Status</th><th>Latest submission</th>{% if released %}<th>Score</th><th>Feedback</th>{% endif %}</tr></thead>
     <tbody>
     {% for problem, latest, counted, ai, score in rows %}
       <tr><td>{{ forloop.counter }}</td>
         <td><a href="{% url 'assessments:solve' attempt.pk problem.pk %}">{{ problem.title }}</a></td>
         <td>{{ problem.marks }}</td>
+        <td><span class="status status-{{ problem.status }}">{{ problem.status_label }}</span></td>
         <td>{% if latest %}{% if latest.in_progress %}{{ latest.get_status_display }}{% else %}{{ latest.get_verdict_display }} ({{ latest.passed_count }}/{{ latest.total_count }}){% endif %}{% else %}None{% endif %}</td>
         {% if released %}<td>{% if counted %}{{ score|default_if_none:"-" }}{% else %}0{% endif %}</td>
         <td>{% if counted.feedback %}{{ counted.feedback|linebreaksbr }}{% endif %}{% if ai and ai.result %}<p>AI feedback: {{ ai.result.reasoning }}</p>{% endif %}</td>{% endif %}</tr>
@@ -27,6 +28,7 @@
     </tbody>
   </table>
   {% if released %}<p><strong>Total: {{ total }} / {{ max_total }}</strong></p>{% endif %}
+  {% if leaderboard %}<p><a href="{% url 'submissions:leaderboard' assessment.pk %}">See the leaderboard</a></p>{% endif %}
   {% if active %}
   <form method="post" action="{% url 'assessments:finish' attempt.pk %}" onsubmit="return confirm('Finish the test now? You cannot change your answers afterwards.');">
     {% csrf_token %}<button type="submit">Finish test</button>
