@@ -1,38 +1,50 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">{% include "partials/favicon.html" %}</head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>{{ assessment.title }}</h1>
-  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
-  <p>Access code: <code>{{ assessment.access_code }}</code>{% if assessment.has_password %} (password protected){% endif %}</p>
-  <p>Window: {{ assessment.starts_at }} to {{ assessment.ends_at }} | Duration: {{ assessment.duration_minutes }} minutes |
-     {% if now < assessment.starts_at %}Scheduled{% elif now < assessment.ends_at %}Open{% else %}Closed{% endif %}</p>
-  <p>Languages: {{ languages|join:", " }} | Submissions per problem: {{ assessment.max_submissions_per_problem }} | AI hints per student: {{ assessment.max_hints|default:"off" }} |
-     Scoring: {{ assessment.get_scoring_mode_display }}, {{ assessment.get_score_policy_display|lower }} |
-     Joining: {% if assessment.open_to_code %}assigned students or anyone with the code{% else %}assigned students only{% endif %}</p>
-  {% if assessment.description %}<p>{{ assessment.description|linebreaksbr }}</p>{% endif %}
-  <p><a href="{% url 'assessments:manage_edit' assessment.pk %}">Edit test</a> | <a href="{% url 'submissions:assessment_list' assessment.pk %}">Submissions</a> | <a href="{% url 'submissions:results' assessment.pk %}">Results and release</a> | <a href="{% url 'submissions:drafts' assessment.pk %}">Drafts</a> | <a href="{% url 'submissions:analytics' assessment.pk %}">Analytics</a> | <a href="{% url 'assessments:manage_list' %}">All tests</a></p>
-
-  <h2>Problems</h2>
-  <ol>{% for problem in problems %}<li><a href="{% url 'problems:detail' problem.pk %}">{{ problem.title }}</a> ({{ problem.marks }} marks{% if problem.status != "published" %}, now {{ problem.get_status_display|lower }}{% endif %})</li>{% empty %}<li>No problems selected.</li>{% endfor %}</ol>
-
-  <h2>Assigned students ({{ assigned|length }})</h2>
-  <p>{% for student in assigned %}{{ student.email }}{% if not forloop.last %}, {% endif %}{% empty %}None.{% endfor %}</p>
-
+{% extends "base.html" %}
+{% block title %}{{ assessment.title }}{% endblock %}
+{% block crumbs %}<li><a href="{% url 'assessments:manage_list' %}">Tests</a></li><li aria-current="page">{{ assessment.title }}</li>{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>{{ assessment.title }}</h1><p>{% include "partials/test_state.html" %}</p>{% if assessment.description %}<p>{{ assessment.description|linebreaksbr }}</p>{% endif %}</div>
+  <div class="actions"><a class="btn" href="{% url 'assessments:manage_edit' assessment.pk %}">Edit test</a></div>
+</header>
+{% include "partials/test_tabs.html" with tab="overview" %}
+<section class="card">
+  <h2>Settings</h2>
+  <dl class="facts">
+    <div><dt>Access code</dt><dd><code>{{ assessment.access_code }}</code>{% if assessment.has_password %} (password protected){% endif %}</dd></div>
+    <div><dt>Opens</dt><dd><time>{{ assessment.starts_at|date:"j M Y, H:i" }}</time></dd></div>
+    <div><dt>Closes</dt><dd><time>{{ assessment.ends_at|date:"j M Y, H:i" }}</time></dd></div>
+    <div><dt>Duration</dt><dd>{{ assessment.duration_minutes }} minutes</dd></div>
+    <div><dt>Languages</dt><dd>{{ languages|join:", " }}</dd></div>
+    <div><dt>Submissions per problem</dt><dd>{{ assessment.max_submissions_per_problem }}</dd></div>
+    <div><dt>Scoring</dt><dd>{{ assessment.get_scoring_mode_display }}, {{ assessment.get_score_policy_display|lower }}</dd></div>
+    <div><dt>Penalty per wrong attempt</dt><dd>{{ assessment.wrong_attempt_penalty_percent }}%</dd></div>
+    <div><dt>AI hints per student</dt><dd>{{ assessment.max_hints|default:"off" }}</dd></div>
+    <div><dt>Leaderboard for students</dt><dd>{{ assessment.show_leaderboard|yesno:"after release,off" }}</dd></div>
+    <div><dt>Joining</dt><dd>{% if assessment.open_to_code %}assigned students or anyone with the code{% else %}assigned students only{% endif %}</dd></div>
+  </dl>
+</section>
+<div class="grid">
+  <section class="card">
+    <h2>Problems</h2>
+    {% if problems %}<ul class="rows">{% for problem in problems %}<li><div><span class="mono muted">{{ forloop.counter }}.</span> <a href="{% url 'problems:detail' problem.pk %}">{{ problem.title }}</a><span class="sub">{{ problem.marks }} marks</span></div>{% if problem.status != "published" %}{% include "partials/problem_status.html" with status=problem.status %}{% endif %}</li>{% endfor %}</ul>{% else %}<p class="empty">No problems selected.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Assigned students ({{ assigned|length }})</h2>
+    {% if assigned %}<p>{% for student in assigned %}<span class="tag">{{ student.email }}</span>{% endfor %}</p>{% else %}<p class="empty">None.</p>{% endif %}
+  </section>
+</div>
+<section class="card">
   <h2>Participants ({{ attempts|length }})</h2>
   {% if attempts %}
-  <table>
+  <div class="table-wrap"><table>
     <thead><tr><th>Student</th><th>Started</th><th>Deadline</th><th>Finished</th><th>Submissions</th></tr></thead>
     <tbody>
     {% for attempt in attempts %}
-      <tr><td>{{ attempt.student.email }}</td><td>{{ attempt.started_at }}</td><td>{{ attempt.deadline }}</td>
-        <td>{{ attempt.finalized_at|default:"In progress" }}</td><td>{{ attempt.submit_count }}</td></tr>
+      <tr><td>{{ attempt.student.email }}</td><td class="nowrap"><time>{{ attempt.started_at|date:"j M Y, H:i" }}</time></td><td class="nowrap"><time>{{ attempt.deadline|date:"j M Y, H:i" }}</time></td>
+        <td class="nowrap">{% if attempt.finalized_at %}<time>{{ attempt.finalized_at|date:"j M Y, H:i" }}</time>{% else %}<span class="badge running">In progress</span>{% endif %}</td><td class="num">{{ attempt.submit_count }}</td></tr>
     {% endfor %}
     </tbody>
-  </table>
-  {% else %}<p>Nobody has started yet.</p>{% endif %}
-</main>
-</body>
-</html>
+  </table></div>
+  {% else %}<p class="empty">Nobody has started yet.</p>{% endif %}
+</section>
+{% endblock %}

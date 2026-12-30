@@ -23,7 +23,8 @@ class AssessmentForm(forms.ModelForm):
         required=False, widget=forms.CheckboxSelectMultiple,
     )
     password = forms.CharField(
-        required=False, widget=forms.PasswordInput(render_value=False), max_length=128,
+        required=False, max_length=128,
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}),
         help_text="Optional. Leave blank to keep the current password.",
     )
     clear_password = forms.BooleanField(required=False, label="Remove the password")
@@ -36,6 +37,14 @@ class AssessmentForm(forms.ModelForm):
             "wrong_attempt_penalty_percent",
             "max_hints", "show_ai_feedback", "show_leaderboard",
         )
+        labels = {
+            "duration_minutes": "Duration (minutes)",
+            "open_to_code": "Open to anyone with the access code",
+            "max_submissions_per_problem": "Submissions per problem",
+            "wrong_attempt_penalty_percent": "Penalty per wrong attempt (%)",
+            "score_policy": "Which submission counts",
+            "show_ai_feedback": "Show AI feedback",
+        }
         widgets = {"starts_at": DATETIME_INPUT, "ends_at": DATETIME_INPUT}
 
     def __init__(self, *args, user, **kwargs):
@@ -102,5 +111,6 @@ class AssessmentForm(forms.ModelForm):
 
 
 class JoinForm(forms.Form):
-    access_code = forms.CharField(max_length=16)
-    password = forms.CharField(required=False, widget=forms.PasswordInput, max_length=128)
+    access_code = forms.CharField(max_length=16, widget=forms.TextInput(attrs={"autocomplete": "off"}))
+    password = forms.CharField(required=False, max_length=128,
+                               widget=forms.PasswordInput(attrs={"autocomplete": "off"}))

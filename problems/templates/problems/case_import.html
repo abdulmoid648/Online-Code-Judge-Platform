@@ -1,20 +1,20 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Import cases</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">{% include "partials/favicon.html" %}</head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Import cases for {{ problem.title }}</h1>
-  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
-  <p>Upload CSV or JSON, or a ZIP containing exactly one <code>cases.csv</code> or <code>cases.json</code>. Maximum 2 MB and 1,000 cases.</p>
-  <p>CSV columns: <code>name,input,expected_output,visibility,points</code>. Visibility must be <code>public</code> or <code>hidden</code>.</p>
-  <p>JSON format: <code>{"cases":[{"name":"Example","input":"1","expected_output":"1","visibility":"public","points":1}]}</code></p>
+{% extends "base.html" %}
+{% block title %}Import cases{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block crumbs %}<li><a href="{% url 'problems:list' %}">Problem bank</a></li><li><a href="{% url 'problems:detail' problem.pk %}">{{ problem.title }}</a></li><li aria-current="page">Import cases</li>{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Import cases for {{ problem.title }}</h1><p>Upload CSV or JSON, or a ZIP containing exactly one <code>cases.csv</code> or <code>cases.json</code>. Maximum 2 MB and 1,000 cases.</p></div></header>
+<section class="card">
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
-    <label for="id_file">Case file</label><input id="id_file" type="file" name="file" accept=".csv,.json,.zip" required>
-    <button type="submit">Import cases</button>
+    <div class="field"><label for="id_file">Case file</label><input id="id_file" type="file" name="file" accept=".csv,.json,.zip" required></div>
+    <div class="actions"><button type="submit">Import cases</button><a class="btn btn-secondary" href="{% url 'problems:detail' problem.pk %}">Back to problem</a></div>
   </form>
-  <p><a href="{% url 'problems:detail' problem.pk %}">Back to problem</a></p>
-</main>
-</body>
-</html>
+</section>
+<section class="card">
+  <h2>File formats</h2>
+  <h3>CSV columns</h3><pre>name,input,expected_output,visibility,points</pre>
+  <p>Visibility must be <code>public</code> or <code>hidden</code>.</p>
+  <h3>JSON</h3><pre>{"cases":[{"name":"Example","input":"1","expected_output":"1","visibility":"public","points":1}]}</pre>
+</section>
+{% endblock %}

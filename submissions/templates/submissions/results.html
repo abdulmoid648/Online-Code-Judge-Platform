@@ -1,28 +1,30 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Results - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"><script src="{% static 'ocj/confirm.js' %}" defer></script>{% include "partials/favicon.html" %}</head><body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Results: {{ assessment.title }}</h1>
-  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
-  <p><a href="{% url 'assessments:manage_detail' assessment.pk %}">Test</a> | <a href="{% url 'submissions:assessment_list' assessment.pk %}">Submissions</a> | <a href="{% url 'submissions:leaderboard' assessment.pk %}">Leaderboard</a> | <a href="{% url 'submissions:results_csv' assessment.pk %}">Export CSV</a> | <a href="{% url 'submissions:analytics' assessment.pk %}">Analytics</a></p>
-  <p>Counted submission per problem: {{ assessment.get_score_policy_display|lower }}. Scoring: {{ assessment.get_scoring_mode_display|lower }}.</p>
-  {% if pending %}<p><strong>{{ pending }} submission(s) are still being judged.</strong></p>{% endif %}
-  <table>
-    <thead><tr><th>Student</th>{% for problem in problems %}<th>{{ problem.title }} ({{ problem.marks }})</th>{% endfor %}<th>Total ({{ max_total }})</th></tr></thead>
-    <tbody>
-    {% for attempt, cells, total in rows %}
-      <tr><td>{{ attempt.student.email }}</td>
-        {% for problem, counted, score in cells %}<td>{% if counted %}<a href="{% url 'submissions:detail' counted.pk %}">{{ score|default_if_none:"-" }}</a> {{ counted.verdict }}{% if counted.needs_review %} (review){% endif %}{% else %}-{% endif %}</td>{% endfor %}
-        <td><strong>{{ total }}</strong></td></tr>
-    {% empty %}<tr><td colspan="{{ problems|length|add:2 }}">Nobody has taken this test yet.</td></tr>{% endfor %}
-    </tbody>
-  </table>
+{% extends "base.html" %}
+{% block title %}Results - {{ assessment.title }}{% endblock %}
+{% block crumbs %}{% include "partials/test_crumbs.html" %}<li aria-current="page">Results</li>{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Results: {{ assessment.title }}</h1><p>Counted submission per problem: {{ assessment.get_score_policy_display|lower }}. Scoring: {{ assessment.get_scoring_mode_display|lower }}.</p></div>
+  <div class="actions"><a class="btn btn-secondary" href="{% url 'submissions:results_csv' assessment.pk %}">Export CSV</a></div></header>
+{% include "partials/test_tabs.html" with tab="results" %}
+{% if pending %}<div class="alert warning" role="status"><svg class="icon" aria-hidden="true"><use href="#icon-clock"/></svg><p><strong>{{ pending }} submission(s) are still being judged.</strong></p></div>{% endif %}
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Student</th>{% for problem in problems %}<th>{{ problem.title }} ({{ problem.marks }})</th>{% endfor %}<th>Total ({{ max_total }})</th></tr></thead>
+  <tbody>
+  {% for attempt, cells, total in rows %}
+    <tr><td>{{ attempt.student.email }}</td>
+      {% for problem, counted, score in cells %}<td class="num">{% if counted %}<a href="{% url 'submissions:detail' counted.pk %}">{{ score|default_if_none:"-" }}</a> <span class="badge {{ counted.verdict }}" title="{{ counted.get_verdict_display }}">{{ counted.verdict }}</span>{% if counted.needs_review %} <span class="badge warn">Review</span>{% endif %}{% else %}-{% endif %}</td>{% endfor %}
+      <td class="num"><strong>{{ total }}</strong></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="empty">Nobody has taken this test yet.</p>{% endif %}
+<section class="card">
+  <h2>Release</h2>
   {% if assessment.results_released_at %}
-    <p>Results were released {{ assessment.results_released_at }}.</p>
+  <p>Results were released <time>{{ assessment.results_released_at|date:"j M Y, H:i" }}</time>.</p>
   {% else %}
-    <form method="post" action="{% url 'submissions:release' assessment.pk %}" data-confirm="Release results to all students and email them?">{% csrf_token %}<button type="submit">Release results and email students</button></form>
+  <p class="muted">Students see their scores and feedback only after you release them.</p>
+  <form method="post" action="{% url 'submissions:release' assessment.pk %}" data-confirm="Release results to all students and email them?">{% csrf_token %}<button type="submit">Release results and email students</button></form>
   {% endif %}
-</main>
-</body>
-</html>
+</section>
+{% endblock %}

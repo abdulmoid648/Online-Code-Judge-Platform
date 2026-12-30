@@ -1,14 +1,15 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Account verification</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">{% include "partials/favicon.html" %}</head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  {% if verified %}
-    <h1>Email verified</h1><p>You can now <a href="{% url 'accounts:login' %}">sign in</a>.</p>
-  {% else %}
-    <h1>Link is invalid or expired</h1><p>Request a new verification or invitation link.</p>
-  {% endif %}
-</main>
-</body>
-</html>
+{% extends "base_auth.html" %}
+{% block title %}Account verification{% endblock %}
+{% block card %}
+{% if verified %}
+<svg class="state-icon ok" aria-hidden="true"><use href="#icon-check"/></svg>
+<h1>Email verified</h1>
+<p class="subtitle">Your account is ready. You can now sign in.</p>
+<a class="btn submit" href="{% url 'accounts:login' %}">Sign in</a>
+{% else %}
+<svg class="state-icon bad" aria-hidden="true"><use href="#icon-alert"/></svg>
+<h1>Link is invalid or expired</h1>
+<p class="subtitle">Request a new verification or invitation link.</p>
+<a class="btn btn-secondary submit" href="{% url 'accounts:login' %}">Back to sign in</a>
+{% endif %}
+{% endblock %}

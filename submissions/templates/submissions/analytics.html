@@ -1,34 +1,35 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Analytics - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Analytics: {{ assessment.title }}</h1>
-  <p><a href="{% url 'assessments:manage_detail' assessment.pk %}">Test</a> | <a href="{% url 'submissions:results' assessment.pk %}">Results</a> | <a href="{% url 'submissions:assessment_list' assessment.pk %}">Submissions</a></p>
-  <p>Scores are each student's counted submission, as on the results page; a student who sent nothing scores 0. The acceptance rate and verdicts cover every judged submission (internal errors left out).</p>
+{% extends "base.html" %}
+{% block title %}Analytics - {{ assessment.title }}{% endblock %}
+{% block crumbs %}{% include "partials/test_crumbs.html" %}<li aria-current="page">Analytics</li>{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Analytics: {{ assessment.title }}</h1><p>Scores are each student's counted submission, as on the results page; a student who sent nothing scores 0. The acceptance rate and verdicts cover every judged submission (internal errors left out).</p></div></header>
+{% include "partials/test_tabs.html" with tab="analytics" %}
+<section class="card">
   <h2>Whole test</h2>
-  <dl class="stats">
-    <div><dt>Students</dt><dd>{{ stats.students }}</dd></div>
-    <div><dt>Average score</dt><dd>{% if stats.average is not None %}{{ stats.average }} / {{ stats.max_total }}{% else %}-{% endif %}</dd></div>
-    <div><dt>Judged submissions</dt><dd>{{ stats.submissions }}</dd></div>
-    <div><dt>Acceptance rate</dt><dd>{{ stats.acceptance_rate }}%</dd></div>
+  <dl class="tiles">
+    <div class="tile"><dt>Students</dt><dd>{{ stats.students }}</dd></div>
+    <div class="tile"><dt>Average score</dt><dd>{% if stats.average is not None %}{{ stats.average }}<small>out of {{ stats.max_total }}</small>{% else %}-{% endif %}</dd></div>
+    <div class="tile"><dt>Judged submissions</dt><dd>{{ stats.submissions }}</dd></div>
+    <div class="tile"><dt>Acceptance rate</dt><dd>{{ stats.acceptance_rate }}%</dd></div>
   </dl>
-  {% include "submissions/partials/distribution.html" with bands=stats.distribution caption="Total score distribution" %}
-  <h3>Most common verdicts</h3>
-  {% include "submissions/partials/verdicts.html" with verdicts=stats.verdicts %}
-  {% for item in stats.problems %}
-    <h2>{{ forloop.counter }}. {{ item.problem.title }} ({{ item.problem.marks }} marks)</h2>
-    <dl class="stats">
-      <div><dt>Average score</dt><dd>{% if item.average is not None %}{{ item.average }}{% else %}-{% endif %}</dd></div>
-      <div><dt>Acceptance rate</dt><dd>{{ item.acceptance_rate }}% of {{ item.submissions }} submission{{ item.submissions|pluralize }}</dd></div>
-      <div><dt>Students who solved it</dt><dd>{{ item.solved_rate }}%</dd></div>
-      <div><dt>Students who submitted</dt><dd>{{ item.students_tried }}</dd></div>
-    </dl>
-    {% include "submissions/partials/distribution.html" with bands=item.distribution caption="Score distribution" %}
-    <h3>Most common verdicts</h3>
-    {% include "submissions/partials/verdicts.html" with verdicts=item.verdicts %}
-  {% empty %}<p>This test has no problems.</p>{% endfor %}
-</main>
-</body>
-</html>
+  <div class="side">
+    <div>{% include "submissions/partials/distribution.html" with bands=stats.distribution caption="Total score distribution" %}</div>
+    <div><h3>Most common verdicts</h3>{% include "submissions/partials/verdicts.html" with verdicts=stats.verdicts %}</div>
+  </div>
+</section>
+{% for item in stats.problems %}
+<section class="card">
+  <h2>{{ forloop.counter }}. {{ item.problem.title }} ({{ item.problem.marks }} marks)</h2>
+  <dl class="tiles">
+    <div class="tile"><dt>Average score</dt><dd>{% if item.average is not None %}{{ item.average }}{% else %}-{% endif %}</dd></div>
+    <div class="tile"><dt>Acceptance rate</dt><dd>{{ item.acceptance_rate }}%<small>of {{ item.submissions }} submission{{ item.submissions|pluralize }}</small></dd></div>
+    <div class="tile"><dt>Students who solved it</dt><dd>{{ item.solved_rate }}%</dd></div>
+    <div class="tile"><dt>Students who submitted</dt><dd>{{ item.students_tried }}</dd></div>
+  </dl>
+  <div class="side">
+    <div>{% include "submissions/partials/distribution.html" with bands=item.distribution caption="Score distribution" %}</div>
+    <div><h3>Most common verdicts</h3>{% include "submissions/partials/verdicts.html" with verdicts=item.verdicts %}</div>
+  </div>
+</section>
+{% empty %}<p class="empty">This test has no problems.</p>{% endfor %}
+{% endblock %}

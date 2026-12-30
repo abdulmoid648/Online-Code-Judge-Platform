@@ -93,6 +93,13 @@ class AuditEvent(models.Model):
     class Meta:
         ordering = ("-created_at",)
 
+    @property
+    def tone(self):
+        """The badge colour: green for a sign-in, red for a failure or a removal, grey for the rest."""
+        if self.action.endswith(("_failed", "_refused", "_deleted", "_deactivated")):
+            return "bad"
+        return "ok" if self.action == "login_succeeded" else ""
+
     def __str__(self):
         return f"{self.action} ({self.created_at:%Y-%m-%d %H:%M:%S})"
 

@@ -1,150 +1,69 @@
-/* Shared by both sign-in pages. Colours, fonts and radii come from tokens.css.
-   The student page also loads app.css (for the navigation bar); this file must come after it. */
-*, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
-.visually-hidden {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-  clip-path: inset(50%); white-space: nowrap; border: 0;
-}
-
-body {
-  margin: 0; min-height: 100vh; min-height: 100dvh;
-  background: var(--ocj-bg); color: var(--ocj-text);
-  font: 400 15px/1.55 var(--ocj-font-ui); -webkit-font-smoothing: antialiased;
-}
-a { color: var(--ocj-primary-text); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-a:hover { color: var(--ocj-primary-text); text-decoration-thickness: 2px; }
-:focus-visible { outline: 2px solid var(--ocj-primary); outline-offset: 2px; border-radius: 4px; }
-
-/* Sign-in side */
+/* The centred card used by every public account page (sign in, register, reset, verify) and by the
+   administrator sign-in page. Everything shared with the rest of the site is in app.css. */
 .auth {
-  position: relative; display: grid; place-items: center; width: 100%; max-width: none; margin: 0; padding: 4.5rem 1.5rem 2rem;
-  border: 0; border-radius: 0; box-shadow: none;
+  position: relative; display: grid; flex: 1; place-items: center; width: 100%; padding: 2.5rem 1.5rem;
   background:
     radial-gradient(ellipse 60% 45% at 50% 40%, var(--ocj-glow), transparent),
     radial-gradient(circle, var(--ocj-dot) 1px, transparent 1.5px) 0 0 / 22px 22px;
 }
-.card {
-  width: 100%; max-width: 420px; padding: 2rem;
-  background: var(--ocj-surface); border: 1px solid var(--ocj-border);
-  border-radius: var(--ocj-radius-card); box-shadow: var(--ocj-shadow);
-}
-.card h1 { margin: 0 0 1.5rem; font-size: 1.5rem; font-weight: 650; line-height: 1.25; letter-spacing: -.018em; }
+.auth .card { width: 100%; max-width: 430px; margin: 0; padding: 2rem; }
+.auth .card > h1 { margin: 0 0 1.5rem; font-size: 1.5rem; }
+.auth .subtitle { margin: -1.1rem 0 1.5rem; color: var(--ocj-muted); }
+.auth .state-icon { width: 40px; height: 40px; margin-bottom: 1rem; padding: 9px; color: var(--ocj-primary-text); background: var(--ocj-primary-soft); border-radius: 10px; }
+.auth .state-icon.ok { color: var(--ocj-success-text); background: var(--ocj-success-bg); }
+.auth .state-icon.bad { color: var(--ocj-danger-text); background: var(--ocj-danger-bg); }
 
-.alert {
-  display: flex; gap: .6rem; margin: 0 0 1.25rem; padding: .7rem .85rem; font-size: .9rem; line-height: 1.45;
-  color: var(--ocj-danger-text); background: var(--ocj-danger-bg);
-  border: 1px solid var(--ocj-danger-border); border-radius: var(--ocj-radius-control);
-}
-.alert p { margin: 0; overflow-wrap: anywhere; }
-.alert p + p { margin-top: .3rem; }
-.alert-notice { color: var(--ocj-admin-text); background: var(--ocj-admin-bg); border-color: var(--ocj-admin-border); }
-
-.icon { flex: none; width: 18px; height: 18px; }
-.field { margin-bottom: 1.1rem; }
-.field label { display: block; margin-bottom: .4rem; font-size: .9rem; font-weight: 550; }
+.auth .field { margin-bottom: 1.1rem; }
+.auth .field input:not([type=checkbox]) { max-width: none; height: 44px; font-size: 1rem; }
+.auth .field .helptext ul { margin: .25rem 0 0; padding-left: 1.1rem; }
 .control { position: relative; }
 .control > .icon { position: absolute; left: .8rem; top: 50%; translate: 0 -50%; color: var(--ocj-muted); pointer-events: none; }
-.control input {
-  width: 100%; height: 44px; padding: 0 .85rem 0 2.5rem; font: inherit; font-size: 1rem;
-  color: var(--ocj-text); background: var(--ocj-surface);
-  border: 1px solid var(--ocj-control-border); border-radius: var(--ocj-radius-control);
-}
-.control input:focus { outline: 2px solid transparent; border-color: var(--ocj-primary); box-shadow: 0 0 0 3px var(--ocj-focus-ring); }
-.control input[aria-invalid="true"] { border-color: var(--ocj-danger); }
-.control-password input { padding-right: 3rem; }
+.auth .control input { padding-left: 2.5rem; }
+.auth .control-password input { padding-right: 3rem; }
 /* Browsers repaint autofilled inputs; keep them in the theme. */
-.control input:autofill { -webkit-text-fill-color: var(--ocj-text); box-shadow: inset 0 0 0 40px var(--ocj-surface); }
-.control input:autofill:focus { box-shadow: inset 0 0 0 40px var(--ocj-surface), 0 0 0 3px var(--ocj-focus-ring); }
-.field .errorlist { list-style: none; margin: .4rem 0 0; padding: 0; background: none; font-size: .85rem; color: var(--ocj-danger-text); }
+.auth input:autofill { -webkit-text-fill-color: var(--ocj-text); box-shadow: inset 0 0 0 40px var(--ocj-surface); }
+.auth input:autofill:focus { box-shadow: inset 0 0 0 40px var(--ocj-surface), 0 0 0 3px var(--ocj-focus-ring); }
 
-.icon-button, .theme-toggle {
-  display: grid; place-items: center; padding: 0; color: var(--ocj-muted); background: transparent;
-  border: 1px solid transparent; border-radius: var(--ocj-radius-control); cursor: pointer;
+.icon-button {
+  position: absolute; right: 4px; top: 4px; display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0;
+  color: var(--ocj-muted); background: transparent; border: 1px solid transparent;
 }
-.icon-button { position: absolute; right: 4px; top: 4px; width: 36px; height: 36px; }
-.icon-button:hover, .theme-toggle:hover { color: var(--ocj-text); background: var(--ocj-bg); }
+.icon-button:hover { color: var(--ocj-text); background: var(--ocj-bg); }
 .icon-button .icon-hide, .icon-button[aria-pressed="true"] .icon-show { display: none; }
 .icon-button[aria-pressed="true"] .icon-hide { display: block; }
 
-.theme-toggle {
-  position: absolute; top: 1.25rem; right: 1.5rem; width: 40px; height: 40px;
-  background: var(--ocj-surface); border-color: var(--ocj-border);
-}
-.theme-toggle svg, .theme-toggle .visually-hidden { display: none; }
-.theme-toggle svg { width: 20px; height: 20px; }
-[data-theme="auto"] .theme-label-when-auto, [data-theme="auto"] .theme-icon-when-auto,
-[data-theme="light"] .theme-label-when-light, [data-theme="light"] .theme-icon-when-light,
-[data-theme="dark"] .theme-label-when-dark, [data-theme="dark"] .theme-icon-when-dark { display: block; }
-
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1.35rem; font-size: .9rem; }
-.check { display: inline-flex; align-items: center; gap: .5rem; min-height: 24px; cursor: pointer; }
-.check input {
-  appearance: none; display: grid; place-items: center; width: 18px; height: 18px; margin: 0; cursor: pointer;
+.auth .check input {
+  appearance: none; display: grid; place-items: center; width: 18px; height: 18px; cursor: pointer;
   background: var(--ocj-surface); border: 1px solid var(--ocj-control-border); border-radius: 5px;
 }
-.check input:checked { background: var(--ocj-primary-solid); border-color: var(--ocj-primary); }
-.check input:checked::before {
+.auth .check input:checked { background: var(--ocj-primary-solid); border-color: var(--ocj-primary); }
+.auth .check input:checked::before {
   content: ""; width: 5px; height: 9px; margin-top: -2px; rotate: 45deg;
   border: solid var(--ocj-on-primary); border-width: 0 2px 2px 0;
 }
 
-.submit {
-  display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; min-height: 46px; padding: .6rem 1rem;
-  font: 600 .97rem/1.3 var(--ocj-font-ui); color: var(--ocj-on-primary); background: var(--ocj-primary-solid);
-  border: 1px solid transparent; border-radius: var(--ocj-radius-control); cursor: pointer; transition: background-color .15s;
-}
-.submit:hover { background: var(--ocj-primary-solid-hover); }
-.submit:disabled { background: var(--ocj-primary-solid); border-color: transparent; cursor: progress; }
+.submit { width: 100%; min-height: 46px; font-size: .97rem; }
+.submit:disabled { color: var(--ocj-on-primary); background: var(--ocj-primary-solid); border-color: transparent; cursor: progress; }
 .spinner { display: none; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; border-radius: 50%; }
 .submit[aria-busy="true"] .spinner { display: block; animation: spin .7s linear infinite; }
 @keyframes spin { to { rotate: 1turn; } }
 
-.assurance {
-  display: flex; gap: .55rem; margin: 1.5rem 0 0; padding-top: 1.15rem; border-top: 1px solid var(--ocj-border);
-  color: var(--ocj-muted); font-size: .82rem; line-height: 1.5;
-}
-.other-login { margin: 1.25rem 0 0; text-align: center; font-size: .9rem; }
-.auth-inner { width: 100%; max-width: 420px; }
-
-/* On the dark navigation bars the toggle is light on navy, whichever theme is on. */
-.on-navy .theme-toggle { padding: 0; color: #e2e8f0; background: rgba(15, 23, 42, .65); border-color: rgba(148, 163, 184, .35); }
-.on-navy .theme-toggle:hover { color: #fff; background: #1e293b; }
-.on-navy :focus-visible { outline-color: #a5b4fc; }
-
-/* Student and teacher page: navigation bar on top, card in the middle */
-.with-topbar { display: flex; flex-direction: column; }
-.with-topbar .auth { flex: 1; padding: 2.5rem 1.5rem; }
-.with-topbar .theme-toggle { position: static; width: 36px; height: 36px; }
-.card .subtitle { margin: -1.1rem 0 1.5rem; color: var(--ocj-muted); }
 .new-account { margin: 1.35rem 0 0; text-align: center; font-size: .9rem; }
+.divider { height: 1px; margin: 1.35rem 0 0; border: 0; background: var(--ocj-border); }
 .admin-link {
   display: flex; align-items: center; gap: .65rem; margin-top: 1.35rem; padding: .7rem .85rem;
   color: var(--ocj-text); font-size: .9rem; font-weight: 550; text-decoration: none;
   background: var(--ocj-bg); border: 1px solid var(--ocj-border); border-radius: var(--ocj-radius-control);
 }
-.admin-link .icon { color: var(--ocj-admin-text); }
 .admin-link .arrow { margin-left: auto; color: var(--ocj-muted); }
-.admin-link:hover { color: var(--ocj-text); border-color: var(--ocj-control-border); }
-.divider { height: 1px; margin: 1.35rem 0 0; border: 0; background: var(--ocj-border); }
+.admin-link:hover { border-color: var(--ocj-control-border); }
+
 @media (max-width: 560px) {
-  .topbar.on-navy { gap: .5rem; padding: .7rem 1rem; }
-  .topbar.on-navy nav a { padding: .35rem .6rem; }
-  .with-topbar .auth { place-items: start center; padding: 1.25rem .75rem 2rem; }
-  .card { padding: 1.5rem 1.25rem; }
-}
-
-@media (max-width: 370px) {
-  /* Only the shield fits; the name stays for screen readers. */
-  .topbar.on-navy .brand b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .submit { transition: none; }
-  .submit[aria-busy="true"] .spinner { animation-duration: 2.5s; }
+  .auth { place-items: start center; padding: 1.25rem .75rem 2rem; }
+  .auth .card { padding: 1.5rem 1.25rem; }
 }
 @media (forced-colors: active) {
-  .control input:focus { outline-color: Highlight; }
-  .check input { appearance: auto; }
-  .check input:checked::before { content: none; }
+  .auth .check input { appearance: auto; }
+  .auth .check input:checked::before { content: none; }
 }

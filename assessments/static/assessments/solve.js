@@ -53,6 +53,37 @@
     if (cls) { node.className = cls; }
     return node;
   }
+  function badge(text, kind) { return el("span", text, "badge " + (kind || "")); }
+  function block(label, text) {
+    var box = el("div");
+    box.appendChild(el("p", label, "label"));
+    box.appendChild(el("pre", text));
+    return box;
+  }
+  function showError(box, message) {
+    var alert = el("div", null, "alert danger");
+    alert.setAttribute("role", "alert");
+    alert.appendChild(el("p", message));
+    box.replaceChildren(alert);
+  }
+  // A row of headings and one row per item, in the same table the rest of the site uses.
+  function tableOf(headings, rows) {
+    var wrap = el("div", null, "table-wrap"), table = el("table"), head = el("tr");
+    headings.forEach(function (text) { head.appendChild(el("th", text)); });
+    table.createTHead().appendChild(head);
+    var body = table.createTBody();
+    rows.forEach(function (cells) {
+      var tr = el("tr");
+      cells.forEach(function (cell) {
+        var td = el("td");
+        if (cell instanceof Node) { td.appendChild(cell); } else { td.textContent = String(cell); }
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    wrap.appendChild(table);
+    return wrap;
+  }
 
   // ------------------------------------------------------------ activity log (for the judge)
   // Records pastes into the editor, leaving/returning to the page (tab switch), clicking into another
@@ -116,22 +147,23 @@
   // ------------------------------------------------------------ autosave
   var saveTimer = null;
   var lastSaved = codes[language];
+  function showSave(text, state) { saveStatus.textContent = text; saveStatus.dataset.state = state; }
   function saveNow() {
     clearTimeout(saveTimer);
     if (!cfg.active) { return Promise.resolve(); }
     var code = getCode();
     codes[language] = code;
     if (code === lastSaved) { return Promise.resolve(); }
-    saveStatus.textContent = "Saving...";
+    showSave("Saving...", "saving");
     var lang = language;
     return post(cfg.urls.draft, { language: lang, code: code }).then(function () {
       if (lang === language) { lastSaved = code; }
-      saveStatus.textContent = "Saved " + new Date().toLocaleTimeString();
-    }).catch(function (error) { saveStatus.textContent = "Not saved: " + error.message; });
+      showSave("Saved " + new Date().toLocaleTimeString(), "saved");
+    }).catch(function (error) { showSave("Not saved: " + error.message, "error"); });
   }
   function scheduleSave() {
     clearTimeout(saveTimer);
-    saveStatus.textContent = "Unsaved changes";
+    showSave("Unsaved changes", "changed");
     saveTimer = setTimeout(saveNow, 1000);
   }
   if (editor) { editor.on("change", scheduleSave); } else { textarea.addEventListener("input", scheduleSave); }
@@ -150,42 +182,40 @@
   });
 
   // ------------------------------------------------------------ results
+  // A hidden case arrives as its number and verdict only, so that is all there is to show.
+  function renderCase(row) {
+    var hidden = row.visibility === "hidden";
+    var box = el(hidden ? "div" : "details", null, "case");
+    var head = el(hidden ? "div" : "summary", null, "case-head");
+    head.appendChild(el("span", "Case " + row.index));
+    head.appendChild(badge(row.verdict_label, row.verdict));
+    head.appendChild(el("span", row.visibility, "muted"));
+    head.appendChild(el("span", hidden ? "details are hidden"
+      : (row.time_ms === undefined ? "-" : row.time_ms) + " ms, " + (row.memory_kb === undefined ? "-" : row.memory_kb) + " KB", "meta"));
+    box.appendChild(head);
+    if (hidden) { return box; }
+    var side = el("div", null, "side");
+    if (row.input !== undefined) { side.appendChild(block("Input", row.input)); }
+    if (row.expected_output !== undefined) { side.appendChild(block("Expected output", row.expected_output)); }
+    side.appendChild(block("Your output", row.stdout || "(no output)"));
+    if (row.stderr) { side.appendChild(block("Error output", row.stderr)); }
+    box.appendChild(side);
+    return box;
+  }
   function renderSubmission(data) {
-    resultBox.replaceChildren();
-    var heading = el("p");
-    heading.appendChild(el("strong", (data.kind === "run" ? "Run" : "Submission") + " #" + data.id + ": "));
-    heading.appendChild(el("span", data.verdict_label, data.verdict));
-    if (data.status === "finished" && data.total) { heading.appendChild(el("span", " (" + data.passed + "/" + data.total + " passed)")); }
-    resultBox.appendChild(heading);
-    if (data.compile_output) {
-      resultBox.appendChild(el("p", "Compiler output"));
-      resultBox.appendChild(el("pre", data.compile_output));
-    }
-    if (!data.cases || !data.cases.length) { return; }
-    var table = el("table");
-    var head = el("tr");
-    ["Case", "Type", "Verdict", "Time (ms)", "Memory (KB)"].forEach(function (h) { head.appendChild(el("th", h)); });
-    table.appendChild(head);
-    data.cases.forEach(function (row) {
-      var tr = el("tr");
-      tr.appendChild(el("td", row.index));
-      tr.appendChild(el("td", row.visibility));
-      tr.appendChild(el("td", row.verdict_label, row.verdict));
-      tr.appendChild(el("td", row.time_ms === undefined ? "-" : row.time_ms));
-      tr.appendChild(el("td", row.memory_kb === undefined ? "-" : row.memory_kb));
-      table.appendChild(tr);
-    });
-    resultBox.appendChild(table);
-    data.cases.forEach(function (row) {
-      if (row.visibility === "hidden") { return; }
-      var details = el("details");
-      details.appendChild(el("summary", "Case " + row.index + " details"));
-      if (row.input !== undefined) { details.appendChild(el("p", "Input")); details.appendChild(el("pre", row.input)); }
-      if (row.expected_output !== undefined) { details.appendChild(el("p", "Expected output")); details.appendChild(el("pre", row.expected_output)); }
-      details.appendChild(el("p", "Your output"));
-      details.appendChild(el("pre", row.stdout || "(no output)"));
-      if (row.stderr) { details.appendChild(el("p", "Error output")); details.appendChild(el("pre", row.stderr)); }
-      resultBox.appendChild(details);
+    var state = data.status === "finished" ? data.verdict : data.status;
+    var banner = el("div", null, "verdict-banner " + state);
+    banner.appendChild(el("strong", (data.kind === "run" ? "Run" : "Submission") + " #" + data.id));
+    banner.appendChild(badge(data.verdict_label, state));
+    if (data.status === "finished" && data.total) { banner.appendChild(el("span", data.passed + "/" + data.total + " passed", "mono")); }
+    resultBox.replaceChildren(banner);
+    if (data.compile_output) { resultBox.appendChild(block("Compiler output", data.compile_output)); }
+    var opened = false;
+    (data.cases || []).forEach(function (row) {
+      var box = renderCase(row);
+      // Open what the student needs first: the first case that failed, or their own custom input.
+      if (!opened && box.tagName === "DETAILS" && row.verdict !== "AC" && row.verdict_label !== "Not run") { box.open = opened = true; }
+      resultBox.appendChild(box);
     });
   }
 
@@ -193,7 +223,7 @@
     get(cfg.urls.submission.replace(/0\/$/, id + "/")).then(function (data) {
       renderSubmission(data);
       if (data.status !== "finished") { setTimeout(function () { poll(id); }, 1000); } else { setBusy(false); loadHistory(); }
-    }).catch(function (error) { resultBox.textContent = error.message; setBusy(false); });
+    }).catch(function (error) { showError(resultBox, error.message); setBusy(false); });
   }
   function setBusy(busy) { buttons.forEach(function (b) { b.disabled = busy || !cfg.active; }); }
 
@@ -209,7 +239,7 @@
         remaining.textContent = Math.max(0, Number(remaining.textContent) - 1);
       }
       poll(data.id);
-    }).catch(function (error) { resultBox.textContent = error.message; setBusy(false); });
+    }).catch(function (error) { showError(resultBox, error.message); setBusy(false); });
   }
   buttons[0].addEventListener("click", function () { send("run"); });
   buttons[1].addEventListener("click", function () {
@@ -226,13 +256,13 @@
       waiting = waiting || hint.status === "pending";
       var text = hint.status === "done" ? hint.text
         : hint.status === "pending" ? "Writing a hint..." : "No hint could be written. This one was not counted.";
-      hintBox.appendChild(el("p", "Hint " + (index + 1) + ": " + text));
+      hintBox.appendChild(el("p", "Hint " + (index + 1) + ": " + text, "hint"));
     });
     document.getElementById("hints-left").textContent = data.left;
     hintButton.disabled = !cfg.active || waiting || data.left === 0;
     if (waiting) { setTimeout(loadHints, 1500); }
   }
-  function hintError(error) { hintBox.appendChild(el("p", error.message)); hintButton.disabled = !cfg.active; }
+  function hintError(error) { hintBox.appendChild(el("p", error.message, "hint")); hintButton.disabled = !cfg.active; }
   function loadHints() { get(cfg.urls.hints).then(showHints).catch(hintError); }
   if (hintButton) {
     hintButton.addEventListener("click", function () {
@@ -246,25 +276,17 @@
   function loadHistory() {
     get(cfg.urls.history).then(function (data) {
       historyBox.replaceChildren();
-      if (!data.submissions.length) { historyBox.appendChild(el("p", "Nothing yet.")); return; }
-      var table = el("table");
-      var head = el("tr");
-      ["#", "Type", "Language", "Verdict", "Passed", "When"].forEach(function (h) { head.appendChild(el("th", h)); });
-      table.appendChild(head);
-      data.submissions.forEach(function (item) {
-        var tr = el("tr");
-        var link = el("a", item.id);
-        link.href = "#";
-        link.addEventListener("click", function (event) { event.preventDefault(); poll(item.id); });
-        var td = el("td"); td.appendChild(link); tr.appendChild(td);
-        tr.appendChild(el("td", item.kind + (item.is_auto ? " (auto)" : "")));
-        tr.appendChild(el("td", item.language));
-        tr.appendChild(el("td", item.verdict_label, item.verdict));
-        tr.appendChild(el("td", item.total ? item.passed + "/" + item.total : "-"));
-        tr.appendChild(el("td", new Date(item.created_at).toLocaleString()));
-        table.appendChild(tr);
-      });
-      historyBox.appendChild(table);
+      if (!data.submissions.length) { historyBox.appendChild(el("p", "Nothing yet.", "muted")); return; }
+      historyBox.appendChild(tableOf(["#", "Type", "Language", "Verdict", "Passed", "When", ""], data.submissions.map(function (item) {
+        var show = el("a", item.id);
+        show.href = "#result";
+        show.addEventListener("click", function (event) { event.preventDefault(); poll(item.id); });
+        var details = "";
+        if (item.kind === "submit") { details = el("a", "Details"); details.href = cfg.urls.page.replace("/0/", "/" + item.id + "/"); }
+        return [show, item.kind + (item.is_auto ? " (auto)" : ""), item.language,
+          badge(item.verdict_label, item.status === "finished" ? item.verdict : item.status),
+          item.total ? item.passed + "/" + item.total : "-", new Date(item.created_at).toLocaleString(), details];
+      })));
     }).catch(function () { historyBox.textContent = "Could not load history."; });
   }
   loadHistory();
@@ -281,7 +303,7 @@
       countdown.className = left <= 300 ? "low" : "";
       if (left > 0) { setTimeout(tick, 500); return; }
       setBusy(true);
-      saveStatus.textContent = "Time is up. Submitting your latest saved code...";
+      showSave("Time is up. Submitting your latest saved code...", "saving");
       // The server also finalizes on its own at the deadline; this just makes it immediate.
       saveNow().finally(function () {
         cfg.active = false;

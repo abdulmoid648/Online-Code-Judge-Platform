@@ -1,12 +1,39 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Teacher / Judge</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">{% include "partials/favicon.html" %}</head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Teacher / Judge area</h1>
-  <p><a href="{% url 'problems:list' %}">Open problem bank</a></p>
-  <p><a href="{% url 'assessments:manage_list' %}">Tests</a></p>
-</main>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Teacher / Judge{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Teacher / Judge area</h1><p>What is running now, and what is waiting for you.</p></div>
+  <div class="actions"><a class="btn btn-secondary" href="{% url 'problems:create' %}">Create a problem</a><a class="btn" href="{% url 'assessments:manage_create' %}">Create a test</a></div>
+</header>
+<dl class="tiles">
+  <div class="tile"><dt>Problems</dt><dd>{{ problems }}<small>{{ published }} published</small></dd></div>
+  <div class="tile"><dt>Open tests</dt><dd>{{ open_tests }}<small>{{ tests }} in total</small></dd></div>
+  <div class="tile{% if in_progress %} info{% endif %}"><dt>Being judged</dt><dd>{{ in_progress }}<small>queued or running</small></dd></div>
+  <div class="tile{% if flagged_count %} warn{% endif %}"><dt>Flagged for review</dt><dd>{{ flagged_count }}<small>submissions</small></dd></div>
+</dl>
+<div class="grid">
+  <section class="card">
+    <div class="card-head"><h2>Current and upcoming tests</h2><a href="{% url 'assessments:manage_list' %}">All tests</a></div>
+    {% if current_tests %}<ul class="rows">{% for assessment in current_tests %}
+      <li><div><a href="{% url 'assessments:manage_detail' assessment.pk %}">{{ assessment.title }}</a><span class="sub"><time>{{ assessment.starts_at|date:"j M Y, H:i" }}</time> to <time>{{ assessment.ends_at|date:"j M Y, H:i" }}</time></span></div>{% include "partials/test_state.html" %}</li>
+    {% endfor %}</ul>{% else %}<p class="empty">No open or upcoming tests.</p>{% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Waiting for your review</h2></div>
+    {% if flagged %}<ul class="rows">{% for s in flagged %}
+      <li><div><a href="{% url 'submissions:detail' s.pk %}">{{ s.problem.title }}</a><span class="sub">{{ s.student.email }}</span></div>{% include "partials/verdict.html" %}</li>
+    {% endfor %}</ul>{% else %}<p class="empty">Nothing is flagged for review.</p>{% endif %}
+  </section>
+</div>
+<section class="card">
+  <h2>Recent submissions</h2>
+  {% if recent %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Student</th><th>Problem</th><th>Test</th><th>Verdict</th><th>When</th></tr></thead>
+    <tbody>{% for s in recent %}
+      <tr><td class="mono"><a href="{% url 'submissions:detail' s.pk %}">{{ s.pk }}</a></td><td>{{ s.student.email }}</td><td>{{ s.problem.title }}</td><td>{{ s.attempt.assessment.title }}</td><td>{% include "partials/verdict.html" %}</td><td class="nowrap"><time>{{ s.created_at|date:"j M Y, H:i" }}</time></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">No submissions yet.</p>{% endif %}
+</section>
+{% endblock %}

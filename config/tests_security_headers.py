@@ -99,7 +99,8 @@ class SecurityHeaderTests(TestCase):
         from django.conf import settings
 
         # A style="..." attribute cannot carry a nonce, so the Content-Security-Policy would block it too.
+        # Emails are exempt: mail programs read inline styles only, and no browser policy applies there.
         handler = re.compile(r"\s(on(submit|click|change|load|input)|style)=", re.IGNORECASE)
         found = [str(path) for path in Path(settings.BASE_DIR).rglob("templates/**/*.html")
-                 if handler.search(path.read_text(encoding="utf-8"))]
+                 if "emails" not in path.parts and handler.search(path.read_text(encoding="utf-8"))]
         self.assertEqual(found, [])

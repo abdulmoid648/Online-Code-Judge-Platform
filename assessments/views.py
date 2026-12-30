@@ -52,8 +52,8 @@ def _owned_assessment(request, pk):
 @teacher_or_admin
 @require_GET
 def manage_list(request):
-    assessments = Assessment.objects.annotate(attempt_count=Count("attempts"), problem_count=Count("problem_links",
-                                                                                               distinct=True))
+    assessments = Assessment.objects.annotate(attempt_count=Count("attempts", distinct=True),
+                                              problem_count=Count("problem_links", distinct=True))
     if request.user.role != "admin":
         assessments = assessments.filter(owner=request.user)
     return render(request, "assessments/manage_list.html", {"assessments": assessments, "now": timezone.now()})
@@ -130,6 +130,8 @@ def student_home(request):
         "assigned": [(assessment, attempts.get(assessment.pk)) for assessment in assigned],
         "attempts": sorted(attempts.values(), key=lambda attempt: attempt.started_at, reverse=True),
         "join_form": JoinForm(), "now": now,
+        "submissions": (request.user.submissions.filter(kind=Submission.Kind.SUBMIT)
+                        .select_related("problem", "attempt__assessment").order_by("-created_at")[:50]),
     })
 
 
@@ -364,3 +366,21 @@ def api_submission(request, submission_id):
         Submission.objects.select_related("problem"), pk=submission_id, student=request.user
     )
     return JsonResponse(student_view(submission))
+
+
+@student_only
+@require_GET
+@never_cache
+def submission_page(request, submission_id):
+    """One of the student's own submissions: code, verdict and the same case details the solve view shows."""
+    submission = get_object_or_404(Submission.objects.select_related("problem", "attempt__assessment"),
+                                   pk=submission_id, student=request.user, kind=Submission.Kind.SUBMIT)
+    assessment = submission.attempt.assessment
+    released = assessment.results_released_at is not None
+    review = getattr(submission, "ai_review", None) if released and assessment.show_ai_feedback else None
+    return render(request, "assessments/submission.html", {
+        "submission": submission, "assessment": assessment, "problem": submission.problem, "released": released,
+        # Everything about the cases comes through the student allowlist: a hidden case is its verdict, nothing else.
+        "result": student_view(submission), "language": LANGUAGE_LABELS.get(submission.language, submission.language),
+        "ai_feedback": review.result.get("reasoning") if review and review.result else "",
+    })

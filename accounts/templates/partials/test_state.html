@@ -1,0 +1,2 @@
+{# Pass assessment= and now=. #}
+{% if now < assessment.starts_at %}<span class="badge info">Scheduled</span>{% elif now < assessment.ends_at %}<span class="badge ok">Open</span>{% else %}<span class="badge">Closed</span>{% endif %}{% if assessment.results_released_at %} <span class="badge ai">Results released</span>{% endif %}

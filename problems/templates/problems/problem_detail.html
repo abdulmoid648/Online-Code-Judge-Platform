@@ -1,88 +1,99 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ problem.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">{% if validation.in_progress %}<meta http-equiv="refresh" content="3">{% endif %}{% include "partials/favicon.html" %}</head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>{{ problem.title }}</h1>
-  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
-  <p>Status: {{ problem.get_status_display }} | Difficulty: {{ problem.get_difficulty_display }}</p>
-  <p>Time: {{ problem.time_limit_ms }} ms | Memory: {{ problem.memory_limit_mb }} MB | Marks: {{ problem.marks }}</p>
-  <p>Tags: {{ problem.tags|join:", " }}</p>
-  <h2>Statement (Markdown source)</h2><pre>{{ problem.statement }}</pre>
-  <h2>Input format</h2><div>{{ problem.input_format|linebreaks }}</div>
-  <h2>Output format</h2><div>{{ problem.output_format|linebreaks }}</div>
-  <h2>Constraints</h2><div>{{ problem.constraints|linebreaks }}</div>
-  <h2>Starter code</h2>
-  {% for language, code in problem.starter_code.items %}<h3>{{ language }}</h3><pre>{{ code }}</pre>{% empty %}<p>No starter code.</p>{% endfor %}
-  <h2>Reference solution</h2><p>Language: {{ problem.get_reference_language_display }}</p>
-  <pre>{{ problem.reference_solution }}</pre>
-  <p>Comparison: {{ problem.get_comparison_mode_display }}{% if problem.comparison_mode == "float" %} (absolute tolerance {{ problem.float_tolerance }}){% endif %}</p>
-  <p>Public cases contribute to score: {{ problem.score_public_cases|yesno }}</p>
-  <p>Stop at the first failed case: {{ problem.stop_at_first_failure|yesno }}</p>
-  <h2>Test cases</h2>
-  <p>{{ public_count }} public, {{ hidden_count }} hidden. Hidden cases are visible only to the problem's author and administrators.</p>
-  <p><a href="{% url 'problems:case_create' problem.pk %}">Add a case</a> | <a href="{% url 'problems:case_import' problem.pk %}">Import cases</a></p>
-  <p>Export: <a href="{% url 'problems:case_export' problem.pk %}?format=json">JSON</a> | <a href="{% url 'problems:case_export' problem.pk %}?format=csv">CSV</a> | <a href="{% url 'problems:case_export' problem.pk %}?format=zip">ZIP</a></p>
-  {% if test_cases %}
-  <table>
-    <thead><tr><th>Order</th><th>Name</th><th>Visibility</th><th>Input</th><th>Expected output</th><th>Points</th><th>Actions</th></tr></thead>
+{% extends "base.html" %}
+{% block title %}{{ problem.title }}{% endblock %}
+{% block meta %}{% if validation.in_progress %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block crumbs %}<li><a href="{% url 'problems:list' %}">Problem bank</a></li><li aria-current="page">{{ problem.title }}</li>{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>{{ problem.title }}</h1><p>{% include "partials/problem_status.html" with status=problem.status %} {% include "partials/difficulty.html" %} {% for tag in problem.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</p></div>
+  <div class="actions">
+    <a class="btn btn-secondary" href="{% url 'problems:edit' problem.pk %}">Edit problem</a>
+    {% if problem.status == "archived" %}
+    <form method="post" action="{% url 'problems:restore' problem.pk %}">{% csrf_token %}<button type="submit" class="btn-secondary">Restore as draft</button></form>
+    {% else %}
+    <form method="post" action="{% url 'problems:archive' problem.pk %}">{% csrf_token %}<button type="submit" class="btn-danger">Archive</button></form>
+    {% endif %}
+  </div>
+</header>
+
+<section class="card" id="publishing">
+  <div class="card-head"><h2>Publishing</h2>{% if validation %}<span class="badge {% if validation.in_progress %}running{% elif validation.status == "passed" %}ok{% else %}bad{% endif %}">{{ validation.get_status_display }}</span>{% endif %}</div>
+  <p class="muted">Publishing requires a reference solution, at least 2 public and 8 hidden cases, and a sandbox run of the reference solution that passes every case within the limits. Any later change to the problem or its cases returns it to draft.</p>
+  {% if validation %}
+  <h3>Latest validation</h3>
+  <p>Requested <time>{{ validation.created_at|date:"j M Y, H:i:s" }}</time>{% if validation.finished_at %}, finished <time>{{ validation.finished_at|date:"j M Y, H:i:s" }}</time>{% endif %}.{% if validation.in_progress %} This page refreshes automatically.{% endif %}</p>
+  {% if validation.messages %}<ul class="bullets">{% for message in validation.messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% if validation.case_results %}
+  <details><summary>Result of each case</summary>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Case</th><th>Visibility</th><th>Result</th><th>Status</th><th>CPU ms</th><th>Memory KB</th></tr></thead>
     <tbody>
-    {% for case in test_cases %}
-      <tr>
-        <td>{{ case.position }}</td><td>{{ case.name }}</td><td>{{ case.get_visibility_display }}</td>
-        <td><pre>{{ case.input_text|truncatechars:2000 }}</pre></td><td><pre>{{ case.expected_output|truncatechars:2000 }}</pre></td><td>{{ case.points }}</td>
-        <td><a href="{% url 'problems:case_edit' problem.pk case.pk %}">Edit</a>
-          <form method="post" action="{% url 'problems:case_delete' problem.pk case.pk %}">{% csrf_token %}<button type="submit">Delete</button></form>
-        </td>
-      </tr>
+    {% for row in validation.case_results %}
+      <tr><td>{{ row.name }}</td><td>{{ row.visibility }}</td><td><span class="badge {{ row.passed|yesno:"ok,bad" }}">{{ row.passed|yesno:"Pass,Fail" }}</span></td><td class="mono">{{ row.status }}</td><td class="mono">{{ row.time_ms }}</td><td class="mono">{{ row.memory_kb }}</td></tr>
     {% endfor %}
     </tbody>
-  </table>
-  {% else %}<p>No cases yet.</p>{% endif %}
-  <h2>AI test case assistant</h2>
-  <p>The AI proposes inputs only. Expected outputs come from running your reference solution in the sandbox, and nothing is added until you approve it.</p>
-  <form method="post" action="{% url 'aijudge:suggest' problem.pk %}">{% csrf_token %}<button type="submit">Suggest test inputs</button></form>
+  </table></div></details>
+  {% endif %}
+  {% endif %}
+  {% if problem.status == "draft" and not validation.in_progress %}<form method="post" action="{% url 'problems:publish' problem.pk %}">{% csrf_token %}<button type="submit">Validate and publish</button></form>{% endif %}
+</section>
+
+<div class="grid">
+<section class="card">
+  <h2>Statement (Markdown source)</h2><pre>{{ problem.statement }}</pre>
+  {% if problem.input_format %}<h3>Input format</h3><div class="prose">{{ problem.input_format|linebreaks }}</div>{% endif %}
+  {% if problem.output_format %}<h3>Output format</h3><div class="prose">{{ problem.output_format|linebreaks }}</div>{% endif %}
+  {% if problem.constraints %}<h3>Constraints</h3><div class="prose">{{ problem.constraints|linebreaks }}</div>{% endif %}
+</section>
+<div>
+<section class="card">
+  <h2>Limits and judging</h2>
+  <dl class="facts">
+    <div><dt>Time limit</dt><dd class="mono">{{ problem.time_limit_ms }} ms</dd></div>
+    <div><dt>Memory limit</dt><dd class="mono">{{ problem.memory_limit_mb }} MB</dd></div>
+    <div><dt>Marks</dt><dd>{{ problem.marks }}</dd></div>
+    <div><dt>Comparison</dt><dd>{{ problem.get_comparison_mode_display }}{% if problem.comparison_mode == "float" %} (absolute tolerance {{ problem.float_tolerance }}){% endif %}</dd></div>
+    <div><dt>Public cases contribute to score</dt><dd>{{ problem.score_public_cases|yesno }}</dd></div>
+    <div><dt>Stop at the first failed case</dt><dd>{{ problem.stop_at_first_failure|yesno }}</dd></div>
+    <div><dt>AI judge share of marks</dt><dd>{{ problem.ai_weight_percent }}%</dd></div>
+  </dl>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Reference solution</h2><span class="badge">{{ problem.get_reference_language_display }}</span></div>
+  <pre class="code">{{ problem.reference_solution|default:"None yet." }}</pre>
+  <h3>Starter code</h3>
+  {% for language, code in problem.starter_code.items %}<details><summary>{{ language }}</summary><pre class="code">{{ code }}</pre></details>{% empty %}<p class="muted">No starter code.</p>{% endfor %}
+</section>
+</div>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>Test cases</h2>
+    <div class="actions"><a class="btn btn-small" href="{% url 'problems:case_create' problem.pk %}">Add a case</a><a class="btn btn-secondary btn-small" href="{% url 'problems:case_import' problem.pk %}">Import cases</a>
+      <span class="small muted">Export: <a href="{% url 'problems:case_export' problem.pk %}?format=json">JSON</a> · <a href="{% url 'problems:case_export' problem.pk %}?format=csv">CSV</a> · <a href="{% url 'problems:case_export' problem.pk %}?format=zip">ZIP</a></span></div></div>
+  <p class="muted">{{ public_count }} public, {{ hidden_count }} hidden. Hidden cases are visible only to the problem's author and administrators.</p>
+  {% regroup test_cases|dictsortreversed:"visibility" by get_visibility_display as groups %}
+  {% for group in groups %}<h3>{{ group.grouper }}s</h3>{% include "problems/partials/case_table.html" with cases=group.list %}{% empty %}<p class="empty">No cases yet.</p>{% endfor %}
+</section>
+
+<section class="card ai">
+  <div class="card-head"><h2>AI test case assistant</h2>
+    <form method="post" action="{% url 'aijudge:suggest' problem.pk %}">{% csrf_token %}<button type="submit" class="btn-ai btn-small">Suggest test inputs</button></form></div>
+  <p class="muted">The AI proposes inputs only. Expected outputs come from running your reference solution in the sandbox, and nothing is added until you approve it.</p>
   {% if suggestions %}
-  <table>
+  <div class="table-wrap"><table>
     <thead><tr><th>Input</th><th>Expected output (from reference)</th><th>Why</th><th>Decision</th></tr></thead>
     <tbody>
     {% for s in suggestions %}
       <tr><td><pre>{{ s.input_text|truncatechars:1000 }}</pre></td><td><pre>{{ s.expected_output|truncatechars:1000 }}</pre></td><td>{{ s.reason }}</td>
         <td>{% if s.status == "pending" %}
-          <form method="post" action="{% url 'aijudge:decide' problem.pk s.pk %}">{% csrf_token %}
-            <select name="visibility"><option value="hidden">Hidden</option><option value="public">Public</option></select>
-            <button type="submit" name="action" value="approve">Approve</button>
-            <button type="submit" name="action" value="reject">Reject</button>
-          </form>{% else %}{{ s.get_status_display }}{% endif %}</td></tr>
+          <form method="post" action="{% url 'aijudge:decide' problem.pk s.pk %}" class="inline-form">{% csrf_token %}
+            <select name="visibility" aria-label="Add it as"><option value="hidden">Hidden</option><option value="public">Public</option></select>
+            <button type="submit" name="action" value="approve" class="btn-small">Approve</button>
+            <button type="submit" name="action" value="reject" class="btn-danger btn-small">Reject</button>
+          </form>{% else %}<span class="badge bad">{{ s.get_status_display }}</span>{% endif %}</td></tr>
     {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% endif %}
-  <h2>Publishing</h2>
-  <p>Publishing requires a reference solution, at least 2 public and 8 hidden cases, and a sandbox run of the reference solution that passes every case within the limits. Any later change to the problem or its cases returns it to draft.</p>
-  {% if validation %}
-  <h3>Latest validation: {{ validation.get_status_display }}</h3>
-  <p>Requested {{ validation.created_at }}{% if validation.finished_at %}, finished {{ validation.finished_at }}{% endif %}.{% if validation.in_progress %} This page refreshes automatically.{% endif %}</p>
-  {% if validation.messages %}<ul>{% for message in validation.messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
-  {% if validation.case_results %}
-  <table>
-    <thead><tr><th>Case</th><th>Visibility</th><th>Result</th><th>Status</th><th>CPU ms</th><th>Memory KB</th></tr></thead>
-    <tbody>
-    {% for row in validation.case_results %}
-      <tr><td>{{ row.name }}</td><td>{{ row.visibility }}</td><td>{{ row.passed|yesno:"Pass,Fail" }}</td><td>{{ row.status }}</td><td>{{ row.time_ms }}</td><td>{{ row.memory_kb }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
-  {% endif %}
-  {% if problem.status == "draft" and not validation.in_progress %}<form method="post" action="{% url 'problems:publish' problem.pk %}">{% csrf_token %}<button type="submit">Validate and publish</button></form>{% endif %}
-  {% if problem.status == "archived" %}
-  <form method="post" action="{% url 'problems:restore' problem.pk %}">{% csrf_token %}<button type="submit">Restore as draft</button></form>
-  {% else %}
-  <form method="post" action="{% url 'problems:archive' problem.pk %}">{% csrf_token %}<button type="submit">Archive</button></form>
-  {% endif %}
-  <p><a href="{% url 'problems:edit' problem.pk %}">Edit problem</a> | <a href="{% url 'problems:list' %}">Problem bank</a></p>
-</main>
-</body>
-</html>
+</section>
+{% endblock %}

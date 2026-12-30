@@ -21,6 +21,7 @@ from accounts.emails import queue_email
 from accounts.forms import AccountSetPasswordForm, LoginForm, RegistrationForm
 from accounts.models import User
 from accounts.security import login_is_rate_limited
+from submissions.overview import admin_overview, teacher_overview
 
 logger = logging.getLogger(__name__)
 CSV_MAX_BYTES = 1_000_000
@@ -159,7 +160,7 @@ def dashboard(request):
 
 @role_required("teacher")
 def teacher_portal(request):
-    return render(request, "accounts/teacher_portal.html")
+    return render(request, "accounts/teacher_portal.html", teacher_overview(request.user))
 
 
 @role_required("student")
@@ -169,7 +170,7 @@ def student_portal(request):
 
 @admin_required
 def admin_portal(request):
-    return render(request, "accounts/admin_portal.html")
+    return render(request, "accounts/admin_portal.html", admin_overview())
 
 
 @admin_required

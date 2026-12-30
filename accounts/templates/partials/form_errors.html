@@ -1,0 +1,2 @@
+{# Errors about the whole form. Pass form=. #}
+{% if form.errors %}<div class="alert danger" role="alert"><svg class="icon" aria-hidden="true"><use href="#icon-alert"/></svg><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% empty %}<p>Please correct the marked fields.</p>{% endfor %}</div></div>{% endif %}

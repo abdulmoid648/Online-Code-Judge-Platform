@@ -1,8 +1,8 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Import complete</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">{% include "partials/favicon.html" %}</head>
-<body>
-{% include "partials/topbar.html" %}
-<main><h1>Import complete</h1><p>{{ count }} student invitation(s) were created.</p></main>
-</body>
-</html>
+{% extends "base_admin_portal.html" %}
+{% block title %}Import complete{% endblock %}
+{% block crumb %}<li><a href="{% url 'accounts:import_students' %}">Import students</a></li><li aria-current="page">Complete</li>{% endblock %}
+{% block portal %}
+<header class="page-head"><div><h1>Import complete</h1></div></header>
+<div class="alert success" role="status"><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg><p>{{ count }} student invitation(s) were created.</p></div>
+<div class="actions"><a class="btn" href="{% url 'admin:accounts_user_changelist' %}">Manage accounts</a><a class="btn btn-secondary" href="{% url 'accounts:import_students' %}">Import another file</a></div>
+{% endblock %}

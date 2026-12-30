@@ -1,71 +1,94 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submission {{ submission.pk }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">
-  {% include "partials/favicon.html" %}
-</head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Submission {{ submission.pk }}</h1>
-  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
-  <p><a href="{% url 'submissions:assessment_list' assessment.pk %}">All submissions</a></p>
-  <p>Student: {{ submission.student.email }} | Problem: {{ submission.problem.title }} ({{ submission.problem.marks }} marks) | Language: {{ submission.language }}{% if submission.is_auto %} | Auto-submitted at the deadline{% endif %}</p>
-  <p>Status: {{ submission.get_status_display }} | Verdict: <strong>{{ submission.get_verdict_display|default:"-" }}</strong> | Passed {{ submission.passed_count }}/{{ submission.total_count }} | Max CPU {{ submission.max_time_ms }} ms | Max memory {{ submission.max_memory_kb }} KB</p>
-  <p>Test-case score: {{ submission.exec_score|default_if_none:"-" }} | AI score: {{ submission.ai_score|default_if_none:"-" }} (weight {{ submission.problem.ai_weight_percent }}%) | Final: {{ submission.final_score|default_if_none:"-" }} | Override: {{ submission.override_score|default_if_none:"none" }}{% if submission.needs_review %} | <strong>Flagged for review</strong>{% endif %}</p>
+{% extends "base.html" %}
+{% block title %}Submission {{ submission.pk }}{% endblock %}
+{% block crumbs %}{% include "partials/test_crumbs.html" %}<li><a href="{% url 'submissions:assessment_list' assessment.pk %}">Submissions</a></li><li aria-current="page">{{ submission.pk }}</li>{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Submission {{ submission.pk }}</h1><p>{{ submission.student.email }}, {{ submission.problem.title }} ({{ submission.problem.marks }} marks){% if submission.is_auto %}. Auto-submitted at the deadline{% endif %}</p></div>
+  <div class="actions"><form method="post" action="{% url 'submissions:rejudge' submission.pk %}">{% csrf_token %}<button type="submit" class="btn-secondary">Rejudge this submission</button></form></div>
+</header>
+{% if submission.needs_review %}<div class="alert warning" role="status"><svg class="icon" aria-hidden="true"><use href="#icon-alert"/></svg><p><strong>Flagged for review.</strong> The AI judge disagreed with the tests, raised a flag or was not available, or the platform could not judge this. Check the code, then save the marks below to clear the flag.</p></div>{% endif %}
+<section class="card">
+  <dl class="facts">
+    <div><dt>Verdict</dt><dd>{% include "partials/verdict.html" with s=submission %}</dd></div>
+    <div><dt>Tests passed</dt><dd class="mono">{{ submission.passed_count }}/{{ submission.total_count }}</dd></div>
+    <div><dt>Language</dt><dd class="mono">{{ submission.language }}</dd></div>
+    <div><dt>Max CPU</dt><dd class="mono">{{ submission.max_time_ms }} ms</dd></div>
+    <div><dt>Max memory</dt><dd class="mono">{{ submission.max_memory_kb }} KB</dd></div>
+    <div><dt>Sent</dt><dd><time>{{ submission.created_at|date:"j M Y, H:i:s" }}</time></dd></div>
+    <div><dt>Test-case score</dt><dd class="num">{{ submission.exec_score|default_if_none:"-" }}</dd></div>
+    <div><dt>AI score (weight {{ submission.problem.ai_weight_percent }}%)</dt><dd class="num">{{ submission.ai_score|default_if_none:"-" }}</dd></div>
+    <div><dt>Final</dt><dd class="num">{{ submission.final_score|default_if_none:"-" }}</dd></div>
+    <div><dt>Override</dt><dd class="num">{{ submission.override_score|default_if_none:"none" }}</dd></div>
+  </dl>
+</section>
 
-  <h2>Code</h2><pre>{{ submission.code }}</pre>
-  {% if submission.compile_output %}<h2>Compiler output</h2><pre>{{ submission.compile_output }}</pre>{% endif %}
+<section class="card"><h2>Code</h2><pre class="code">{{ submission.code }}</pre>
+{% if submission.compile_output %}<h3>Compiler output</h3><pre>{{ submission.compile_output }}</pre>{% endif %}</section>
 
-  <h2>AI judge</h2>
+<div class="grid">
+<section class="card ai">
+  <div class="card-head"><h2>AI judge</h2>{% if ai %}<span class="badge ai">{{ ai.get_status_display }}</span>{% endif %}</div>
   {% if ai %}
-    <p>Status: {{ ai.get_status_display }}{% if ai.model %} | Model {{ ai.model }} | Prompt {{ ai.prompt_version }}{% endif %}</p>
     {% if ai.result %}
-      <p>Assessment: <strong>{{ ai.result.assessment }}</strong> | Score {{ ai.result.score }} | Confidence {{ ai.result.confidence }}</p>
-      <p>Flags: {% for flag, on in ai.result.flags.items %}{% if on %}<strong>{{ flag }}</strong> {% endif %}{% empty %}none{% endfor %}</p>
-      <p>Complexity: time {{ ai.result.complexity.time }}, space {{ ai.result.complexity.space }}</p>
-      <p>Reasoning: {{ ai.result.reasoning }}</p>
-      {% if ai.result.issues %}<p>Issues:</p><ul>{% for issue in ai.result.issues %}<li>{{ issue }}</li>{% endfor %}</ul>{% endif %}
-      <p>Quality notes: {{ ai.result.quality_notes }}</p>
+    <dl class="facts">
+      <div><dt>Assessment</dt><dd>{{ ai.result.assessment }}</dd></div>
+      <div><dt>Score</dt><dd class="num">{{ ai.result.score }}</dd></div>
+      <div><dt>Confidence</dt><dd class="num">{{ ai.result.confidence }}</dd></div>
+      <div><dt>Complexity</dt><dd class="mono">time {{ ai.result.complexity.time }}, space {{ ai.result.complexity.space }}</dd></div>
+      <div><dt>Flags</dt><dd>{% for flag, on in ai.result.flags.items %}{% if on %}<span class="badge warn">{{ flag }}</span> {% endif %}{% empty %}none{% endfor %}</dd></div>
+    </dl>
+    <h3>Reasoning</h3><p>{{ ai.result.reasoning }}</p>
+    {% if ai.result.issues %}<h3>Issues</h3><ul class="bullets">{% for issue in ai.result.issues %}<li>{{ issue }}</li>{% endfor %}</ul>{% endif %}
+    <h3>Quality notes</h3><p>{{ ai.result.quality_notes }}</p>
     {% elif ai.error %}<p>{{ ai.error }}</p>{% endif %}
-  {% else %}<p>No AI review for this submission.</p>{% endif %}
+    {% if ai.model %}<p class="muted mono">Model {{ ai.model }}, prompt {{ ai.prompt_version }}</p>{% endif %}
+  {% else %}<p class="empty">No AI review for this submission.</p>{% endif %}
+</section>
 
-  <h2>Activity during the test (staff only)</h2>
-  <p>Recorded on the solve view for this student and problem. Leaving the page can be innocent, so read it alongside the code.</p>
-  <table>
-    <tr><th>Event</th><th>Count</th></tr>
-    {% for label, count in activity %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
-  </table>
-  <p>Characters pasted in total: {{ pasted_chars }}</p>
-
-  <h2>AI hints this student asked for on this problem</h2>
-  {% for hint in hints %}
-    <p>{{ hint.created_at }} | {{ hint.get_status_display }}{% if hint.model %} | Model {{ hint.model }} | Prompt {{ hint.prompt_version }}{% endif %}</p>
-    {% if hint.text %}<p>{{ hint.text }}</p>{% endif %}
-    <details><summary>Code at that moment ({{ hint.language }})</summary><pre>{{ hint.code }}</pre></details>
-  {% empty %}<p>None.</p>{% endfor %}
-
-  <h2>Test cases (hidden details are shown to staff only)</h2>
-  <table>
-    <thead><tr><th>#</th><th>Case</th><th>Visibility</th><th>Verdict</th><th>CPU ms</th><th>Memory KB</th><th>Input</th><th>Expected</th><th>Output</th><th>Errors</th></tr></thead>
-    <tbody>
-    {% for r in results %}
-      <tr><td>{{ r.position|add:1 }}</td><td>{% if r.is_custom %}custom{% else %}{{ r.test_case.name|default:"(deleted)" }}{% endif %}</td><td>{{ r.visibility }}</td><td>{% if r.verdict %}{{ r.get_verdict_display }}{% elif r.is_custom %}Ran{% else %}Not run{% endif %}</td><td>{{ r.time_ms }}</td><td>{{ r.memory_kb }}</td>
-        <td><pre>{{ r.test_case.input_text|truncatechars:500 }}</pre></td><td><pre>{{ r.test_case.expected_output|truncatechars:500 }}</pre></td>
-        <td><pre>{{ r.stdout_excerpt|truncatechars:500 }}</pre></td><td><pre>{{ r.stderr_excerpt|truncatechars:500 }}</pre></td></tr>
-    {% empty %}<tr><td colspan="10">No case results.</td></tr>{% endfor %}
-    </tbody>
-  </table>
-
-  <h2>Rejudge</h2>
-  <form method="post" action="{% url 'submissions:rejudge' submission.pk %}">{% csrf_token %}<button type="submit">Rejudge this submission</button></form>
-
+<section class="card" id="marks">
   <h2>Override marks and feedback</h2>
   <form method="post" action="{% url 'submissions:override' submission.pk %}">
     {% csrf_token %}
-    <label>Score (0 to {{ submission.problem.marks }}; blank removes the override) <input name="score" value="{{ submission.override_score|default_if_none:'' }}"></label><br>
-    <label>Feedback for the student<br><textarea name="feedback" rows="4" cols="70" maxlength="5000">{{ submission.feedback }}</textarea></label><br>
+    <div class="field"><label for="id_score">Score (0 to {{ submission.problem.marks }}; blank removes the override)</label><input id="id_score" name="score" inputmode="decimal" value="{{ submission.override_score|default_if_none:'' }}"></div>
+    <div class="field"><label for="id_feedback">Feedback for the student</label><textarea id="id_feedback" name="feedback" rows="4" maxlength="5000">{{ submission.feedback }}</textarea></div>
     <button type="submit">Save</button>
   </form>
-</main>
-</body>
-</html>
+</section>
+</div>
+
+<section class="card">
+  <h2>Test cases (hidden details are shown to staff only)</h2>
+  {% if results %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Case</th><th>Visibility</th><th>Verdict</th><th>CPU ms</th><th>Memory KB</th><th>Input</th><th>Expected</th><th>Output</th><th>Errors</th></tr></thead>
+    <tbody>
+    {% for r in results %}
+      <tr><td class="mono">{{ r.position|add:1 }}</td><td>{% if r.is_custom %}custom{% else %}{{ r.test_case.name|default:"(deleted)" }}{% endif %}</td><td>{{ r.visibility }}</td><td><span class="badge {{ r.verdict }}">{% if r.verdict %}{{ r.get_verdict_display }}{% elif r.is_custom %}Ran{% else %}Not run{% endif %}</span></td><td class="mono">{{ r.time_ms }}</td><td class="mono">{{ r.memory_kb }}</td>
+        <td><pre>{{ r.test_case.input_text|truncatechars:500 }}</pre></td><td><pre>{{ r.test_case.expected_output|truncatechars:500 }}</pre></td>
+        <td><pre>{{ r.stdout_excerpt|truncatechars:500 }}</pre></td><td>{% if r.stderr_excerpt %}<pre>{{ r.stderr_excerpt|truncatechars:500 }}</pre>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="empty">No case results.</p>{% endif %}
+</section>
+
+<div class="grid">
+<section class="card">
+  <h2>Activity during the test (staff only)</h2>
+  <p class="muted">Recorded on the solve view for this student and problem. Leaving the page can be innocent, so read it alongside the code.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Event</th><th>Count</th></tr></thead>
+    <tbody>{% for label, count in activity %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p>Characters pasted in total: {{ pasted_chars }}</p>
+</section>
+<section class="card">
+  <h2>AI hints this student asked for on this problem</h2>
+  {% for hint in hints %}
+    <p class="muted"><time>{{ hint.created_at|date:"j M Y, H:i:s" }}</time>, {{ hint.get_status_display }}{% if hint.model %}, model {{ hint.model }}, prompt {{ hint.prompt_version }}{% endif %}</p>
+    {% if hint.text %}<p>{{ hint.text }}</p>{% endif %}
+    <details><summary>Code at that moment ({{ hint.language }})</summary><pre>{{ hint.code }}</pre></details>
+  {% empty %}<p class="empty">None.</p>{% endfor %}
+</section>
+</div>
+{% endblock %}

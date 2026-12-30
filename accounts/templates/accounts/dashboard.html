@@ -1,15 +1,35 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Account</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">{% include "partials/favicon.html" %}</head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Account</h1>
-  <p>Signed in as {{ user.email }} ({{ user.get_role_display }}).</p>
-  {% if user.role == "admin" and user.is_superuser %}<p><a href="{% url 'accounts:admin_portal' %}">Administration</a></p>{% endif %}
-  {% if user.role == "teacher" %}<p><a href="{% url 'accounts:teacher_portal' %}">Teacher area</a></p>{% endif %}
-  {% if user.role == "student" %}<p><a href="{% url 'accounts:student_portal' %}">Student area</a></p>{% endif %}
-  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
-</main>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Account{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Account</h1><p>Signed in as {{ user.email }} ({{ user.get_role_display }}).</p></div>
+</header>
+<section class="card">
+  <h2>Go to</h2>
+  <div class="links">
+    {% if user.role == "admin" and user.is_superuser %}
+    <a class="link-card" href="{% url 'accounts:admin_portal' %}"><svg class="icon" aria-hidden="true"><use href="#icon-globe"/></svg><div><strong>Administration</strong><span>Platform health, accounts and settings</span></div></a>
+    {% endif %}
+    {% if user.role == "teacher" %}
+    <a class="link-card" href="{% url 'accounts:teacher_portal' %}"><svg class="icon" aria-hidden="true"><use href="#icon-chart"/></svg><div><strong>Teacher area</strong><span>Your tests, submissions and reviews</span></div></a>
+    {% endif %}
+    {% if user.role == "student" %}
+    <a class="link-card" href="{% url 'accounts:student_portal' %}"><svg class="icon" aria-hidden="true"><use href="#icon-list"/></svg><div><strong>Student area</strong><span>Join a test and see your results</span></div></a>
+    {% else %}
+    <a class="link-card" href="{% url 'problems:list' %}"><svg class="icon" aria-hidden="true"><use href="#icon-code"/></svg><div><strong>Problem bank</strong><span>Write, test and publish problems</span></div></a>
+    <a class="link-card" href="{% url 'assessments:manage_list' %}"><svg class="icon" aria-hidden="true"><use href="#icon-clock"/></svg><div><strong>Tests</strong><span>Schedule tests and release results</span></div></a>
+    {% endif %}
+  </div>
+</section>
+<section class="card">
+  <h2>Your details</h2>
+  <dl class="facts">
+    <div><dt>Name</dt><dd>{{ user.get_full_name|default:"Not given" }}</dd></div>
+    <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+    <div><dt>Role</dt><dd>{{ user.get_role_display }}</dd></div>
+    <div><dt>Last sign-in</dt><dd><time>{{ user.last_login|date:"j M Y, H:i"|default:"-" }}</time></dd></div>
+  </dl>
+  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="btn-secondary">Sign out</button></form>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{# Error pages. The bar is plain, so the 500 and expired-form pages work with no user or request. #}
+{% block page %}
+<main id="main" class="page center-page">
+  <div class="card center-card">
+    {% include "partials/logo.html" with class="logo" size=40 %}
+    <p class="code">{% block code %}{% endblock %}</p>
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% block content %}{% endblock %}
+    <a class="btn" href="/">Go to the start page</a>
+  </div>
+</main>
+{% endblock %}

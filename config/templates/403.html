@@ -1,13 +1,8 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not allowed - Code Judge</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main class="error-page">
-  <h1>Not allowed</h1>
-  <p>{% if message %}{{ message }}{% else %}You do not have permission to open this page.{% endif %}</p>
-  <p>If you think you should have access, ask your teacher or the administrator.</p>
-  <p><a href="/">Go to the start page</a></p>
-</main>
-</body>
-</html>
+{% extends "base_error.html" %}
+{% block title %}Not allowed{% endblock %}
+{% block code %}Error 403{% endblock %}
+{% block heading %}Not allowed{% endblock %}
+{% block content %}
+<p>{% if message %}{{ message }}{% else %}You do not have permission to open this page.{% endif %}</p>
+<p class="muted">If you think you should have access, ask your teacher or the administrator.</p>
+{% endblock %}

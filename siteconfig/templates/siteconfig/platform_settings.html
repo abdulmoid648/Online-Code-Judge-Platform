@@ -1,25 +1,24 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Platform settings</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Platform settings</h1>
-  <p><a href="{% url 'accounts:admin_portal' %}">Administrator</a></p>
-  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+{% extends "base_admin_portal.html" %}
+{% block title %}Platform settings{% endblock %}
+{% block crumb %}<li aria-current="page">Platform settings</li>{% endblock %}
+{% block portal %}
+<header class="page-head"><div><h1>Platform settings</h1>{% if config.updated_by %}<p>Last changed <time>{{ config.updated_at|date:"j M Y, H:i" }}</time> by {{ config.updated_by.email }}.</p>{% endif %}</div></header>
+{% include "partials/form_errors.html" %}
+<section class="card">
+  <h2>Languages, limits and AI</h2>
   <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
-    {% if not server_ai %}<p><strong>The server has no AI configured (AI_ENABLED is off), so the AI stays off whatever this box says.</strong></p>{% endif %}
+    {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    {% if not server_ai %}<div class="alert warning" role="status"><svg class="icon" aria-hidden="true"><use href="#icon-alert"/></svg><p>The server has no AI configured (AI_ENABLED is off), so the AI stays off whatever this box says.</p></div>{% endif %}
     <button type="submit">Save settings</button>
   </form>
-  {% if config.updated_by %}<p>Last changed {{ config.updated_at }} by {{ config.updated_by.email }}.</p>{% endif %}
+</section>
+<section class="card">
   <h2>Email</h2>
   <p>The mail server is set in the environment (<code>EMAIL_*</code> in <code>.env</code>), so its password never sits in the database.</p>
-  <table>
-    <tbody>{% for name, value in email.items %}<tr><th scope="row">{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}</tbody>
-  </table>
-  <form method="post" action="{% url 'accounts:send_test_email' %}">{% csrf_token %}<button type="submit">Send a test email to me</button></form>
-</main>
-</body>
-</html>
+  <div class="table-wrap"><table>
+    <tbody>{% for name, value in email.items %}<tr><th scope="row">{{ name }}</th><td class="mono">{{ value }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <form method="post" action="{% url 'accounts:send_test_email' %}">{% csrf_token %}<button type="submit" class="btn-secondary">Send a test email to me</button></form>
+</section>
+{% endblock %}

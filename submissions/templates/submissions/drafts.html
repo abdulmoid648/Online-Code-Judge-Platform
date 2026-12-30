@@ -1,29 +1,26 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Drafts - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Drafts: {{ assessment.title }}</h1>
-  <p><a href="{% url 'assessments:manage_detail' assessment.pk %}">Test</a> | <a href="{% url 'submissions:assessment_list' assessment.pk %}">Submissions</a></p>
-  <p>The code each student's editor last saved, during and after the test. "Not submitted" means the draft differs from every submission the student made for that problem.</p>
-  <form method="get">
-    <label>Problem <select name="problem"><option value="">All</option>{% for problem in problems %}<option value="{{ problem.pk }}"{% if filters.problem == problem.pk|stringformat:"s" %} selected{% endif %}>{{ problem.title }}</option>{% endfor %}</select></label>
-    <label>Student email <input name="student" value="{{ filters.student }}"></label>
-    <label><input type="checkbox" name="unsubmitted" value="1"{% if filters.unsubmitted == "1" %} checked{% endif %}> Not submitted only</label>
-    <button type="submit">Filter</button>
-  </form>
-  <h2>Drafts ({{ drafts|length }})</h2>
-  <table>
-    <thead><tr><th>Student</th><th>Problem</th><th>Language</th><th>Saved</th><th>State</th><th>Code</th></tr></thead>
-    <tbody>
-    {% for draft in drafts %}
-      <tr><td>{{ draft.attempt.student.email }}</td><td>{{ draft.problem.title }}</td><td>{{ draft.language }}</td>
-        <td>{{ draft.updated_at }}</td><td>{% if draft.submitted %}Submitted{% else %}<strong>Not submitted</strong>{% endif %}</td>
-        <td><details><summary>{{ draft.code|length }} characters</summary><pre>{{ draft.code }}</pre></details></td></tr>
-    {% empty %}<tr><td colspan="6">No drafts saved yet.</td></tr>{% endfor %}
-    </tbody>
-  </table>
-</main>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Drafts - {{ assessment.title }}{% endblock %}
+{% block crumbs %}{% include "partials/test_crumbs.html" %}<li aria-current="page">Drafts</li>{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Drafts: {{ assessment.title }}</h1><p>The code each student's editor last saved, during and after the test. "Not submitted" means the draft differs from every submission the student made for that problem.</p></div></header>
+{% include "partials/test_tabs.html" with tab="drafts" %}
+<form method="get" class="filters">
+  <label>Problem <select name="problem"><option value="">All</option>{% for problem in problems %}<option value="{{ problem.pk }}"{% if filters.problem == problem.pk|stringformat:"s" %} selected{% endif %}>{{ problem.title }}</option>{% endfor %}</select></label>
+  <label>Student email <input name="student" value="{{ filters.student }}"></label>
+  <label class="check"><input type="checkbox" name="unsubmitted" value="1"{% if filters.unsubmitted == "1" %} checked{% endif %}> Not submitted only</label>
+  <button type="submit">Filter</button>
+</form>
+<h2 class="visually-hidden">Drafts ({{ drafts|length }})</h2>
+{% if drafts %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Student</th><th>Problem</th><th>Language</th><th>Saved</th><th>State</th><th>Code</th></tr></thead>
+  <tbody>
+  {% for draft in drafts %}
+    <tr><td>{{ draft.attempt.student.email }}</td><td>{{ draft.problem.title }}</td><td class="mono">{{ draft.language }}</td>
+      <td class="nowrap"><time>{{ draft.updated_at|date:"j M Y, H:i:s" }}</time></td><td>{% if draft.submitted %}<span class="badge ok">Submitted</span>{% else %}<span class="badge warn">Not submitted</span>{% endif %}</td>
+      <td><details><summary>{{ draft.code|length }} characters</summary><pre>{{ draft.code }}</pre></details></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="empty">No drafts saved yet.</p>{% endif %}
+{% endblock %}

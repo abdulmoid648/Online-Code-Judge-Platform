@@ -18,6 +18,7 @@ urlpatterns = [
     path("attempt/<int:attempt_id>/problem/<int:problem_id>/submissions/", views.api_submissions,
          name="api_submissions"),
     path("submission/<int:submission_id>/", views.api_submission, name="api_submission"),
+    path("submission/<int:submission_id>/view/", views.submission_page, name="submission"),
     path("manage/", views.manage_list, name="manage_list"),
     path("manage/new/", views.manage_create, name="manage_create"),
     path("manage/<int:pk>/", views.manage_detail, name="manage_detail"),

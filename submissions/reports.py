@@ -30,8 +30,8 @@ def results_csv_rows(problems, rows):
     yield [safe_cell(cell) for cell in [*header, "Total"]]
     for attempt, cells, total in rows:
         line = [attempt.student.email]
-        for _, counted in cells:
-            line += [counted.effective_score if counted else "", counted.verdict if counted else ""]
+        for _, counted, score in cells:
+            line += ["" if score is None else score, counted.verdict if counted else ""]
         yield [safe_cell(cell) for cell in [*line, total]]
 
 
@@ -78,7 +78,7 @@ def analytics(assessment, problems, rows):
     for index, problem in enumerate(problems):
         counted = [cells[index][1] for _, cells, _ in rows]
         # A student with nothing counted for this problem scores 0, as on the results page.
-        scores = [(submission.effective_score or 0) if submission else 0 for submission in counted]
+        scores = [cells[index][2] or 0 for _, cells, _ in rows]
         solved = sum(1 for _, cells, _ in rows if cells[index][1] is not None and cells[index][1].verdict == "AC")
         verdicts = by_problem[problem.pk]
         submitted = sum(verdicts.values())

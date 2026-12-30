@@ -13,6 +13,7 @@ class PlatformSettingsForm(forms.ModelForm):
     class Meta:
         model = PlatformSettings
         fields = ("enabled_languages", "max_time_limit_ms", "max_memory_limit_mb", "ai_enabled")
+        labels = {"max_time_limit_ms": "Highest time limit (ms)", "max_memory_limit_mb": "Highest memory limit (MB)"}
 
     def clean_enabled_languages(self):
         return list(self.cleaned_data["enabled_languages"])

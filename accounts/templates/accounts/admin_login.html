@@ -1,21 +1,12 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="NONE,NOARCHIVE">
-  <title>{% if form.errors %}Error: {% endif %}Administrator Sign In | {{ site_title }}</title>
-  <link rel="stylesheet" href="{% static 'ocj/tokens.css' %}">
+{% extends "base.html" %}{% load static %}
+{% block meta %}<meta name="robots" content="NONE,NOARCHIVE">{% endblock %}
+{% block title %}{% if form.errors %}Error: {% endif %}Administrator Sign In{% endblock %}
+{% block styles %}
   <link rel="stylesheet" href="{% static 'ocj/auth.css' %}">
   <link rel="stylesheet" href="{% static 'ocj/admin-login.css' %}">
-  {# Django's own theme script: same button, same saved choice as the rest of the admin. #}
-  <script src="{% static 'admin/js/theme.js' %}"></script>
-  <script src="{% static 'ocj/auth.js' %}" defer></script>
-  {% include "partials/favicon.html" %}
-</head>
-<body>
-{% include "partials/icons.html" %}
-
+{% endblock %}
+{% block head_scripts %}<script src="{% static 'ocj/auth.js' %}" defer></script>{% endblock %}
+{% block topbar %}
 <header class="brand">
   <div class="brand-main">
     {% include "partials/logo.html" with class="brand-mark" %}
@@ -29,27 +20,23 @@
   </div>
   <p class="brand-note">Administration Console · Restricted Access</p>
 </header>
-
-<main class="auth">
+{% endblock %}
+{% block page %}
+<main id="main" class="auth">
   {% include "admin/color_theme_toggle.html" %}
   <div class="auth-inner">
     <div class="card">
-      <p class="badge">ADMIN PORTAL</p>
+      {% include "partials/role_pill.html" with role="admin" %}
       <h1>Administrator Sign In</h1>
 
-      {% for message in messages %}<div class="alert alert-notice" role="status"><p>{{ message }}</p></div>{% endfor %}
+      {% include "partials/messages.html" %}
       {% if user.is_authenticated %}
-      <div class="alert alert-notice" role="status">
+      <div class="alert warning" role="status">
         <svg class="icon" aria-hidden="true"><use href="#icon-alert"/></svg>
         <p>You are signed in as {{ username }}, which is not an administrator account. Sign in with an administrator account to continue.</p>
       </div>
       {% endif %}
-      {% if form.non_field_errors %}
-      <div class="alert" id="login-alert" role="alert">
-        <svg class="icon" aria-hidden="true"><use href="#icon-alert"/></svg>
-        <div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
-      </div>
-      {% endif %}
+      {% include "partials/login_alert.html" %}
 
       <form action="{{ app_path }}" method="post" id="login-form">
         {% csrf_token %}
@@ -69,5 +56,4 @@
     <p class="other-login"><a href="{% url 'accounts:login' %}">Student / Teacher login <span aria-hidden="true">→</span></a></p>
   </div>
 </main>
-</body>
-</html>
+{% endblock %}

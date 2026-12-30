@@ -1,11 +1,15 @@
 """The site icon: served without signing in, and linked from every page."""
 
+import re
 from pathlib import Path
 
 from django.conf import settings
 from django.test import SimpleTestCase
 
 LINK = '{% include "partials/favicon.html" %}'
+EXTENDS = re.compile(r'{%\s*extends "([^"]+)"')
+# Not pages: pieces of a page, and the HTML part of an email.
+NOT_PAGES = {"partials", "emails"}
 
 
 class FaviconTests(SimpleTestCase):
@@ -20,7 +24,19 @@ class FaviconTests(SimpleTestCase):
         self.assertEqual(self.client.post("/favicon.ico").status_code, 405)
 
     def test_every_page_links_the_icon(self):
-        pages = [path for path in Path(settings.BASE_DIR).glob("*/templates/**/*.html")
-                 if "</head>" in path.read_text(encoding="utf-8")]
-        self.assertGreater(len(pages), 30)
-        self.assertEqual([path.name for path in pages if LINK not in path.read_text(encoding="utf-8")], [])
+        """Follow {% extends %} up from each page: the base at the end must include the icon."""
+        pages = {}
+        for path in Path(settings.BASE_DIR).glob("*/templates/**/*.html"):
+            if not NOT_PAGES & set(path.parts) and not path.name.endswith("_email.html"):  # that one is plain text
+                root = next(parent for parent in path.parents if parent.name == "templates")
+                pages[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8")
+        self.assertGreater(len(pages), 35)
+        for name in pages:
+            with self.subTest(page=name):
+                chain, seen = name, set()
+                while chain in pages and chain not in seen and LINK not in pages[chain]:
+                    seen.add(chain)
+                    parent = EXTENDS.search(pages[chain])
+                    self.assertIsNotNone(parent, f"{chain} neither links the icon nor extends a base")
+                    chain = parent.group(1)
+                self.assertIn(chain, pages, f"{name} extends {chain}, which is not one of ours")

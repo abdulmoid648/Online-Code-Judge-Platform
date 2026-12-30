@@ -1,12 +1,7 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bad request - Code Judge</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main class="error-page">
-  <h1>Bad request</h1>
-  <p>{% if message %}{{ message }}{% else %}The request could not be understood.{% endif %}</p>
-  <p><a href="/">Go to the start page</a></p>
-</main>
-</body>
-</html>
+{% extends "base_error.html" %}
+{% block title %}Bad request{% endblock %}
+{% block code %}Error 400{% endblock %}
+{% block heading %}Bad request{% endblock %}
+{% block content %}
+<p>{% if message %}{{ message }}{% else %}The request could not be understood.{% endif %}</p>
+{% endblock %}

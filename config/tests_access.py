@@ -29,6 +29,7 @@ APPS = (accounts_urls, aijudge_urls, assessments_urls, problems_urls, submission
 STAFF = {
     "problems:list": ("get", ()), "problems:create": ("get", ()),
     "assessments:manage_list": ("get", ()), "assessments:manage_create": ("get", ()),
+    "problems:preview": ("post", ()),
 }
 OWNER = {
     "problems:detail": ("get", ("problem",)), "problems:edit": ("get", ("problem",)),
@@ -59,7 +60,7 @@ OWN_ATTEMPT = {
     "assessments:api_events": ("post", ("attempt", "problem")), "assessments:api_run": ("post", ("attempt", "problem")),
     "assessments:api_submit": ("post", ("attempt", "problem")),
     "assessments:api_submissions": ("get", ("attempt", "problem")),
-    "assessments:api_submission": ("get", ("submission",)),
+    "assessments:api_submission": ("get", ("submission",)), "assessments:submission": ("get", ("submission",)),
 }
 ADMIN = {
     "accounts:admin_portal": ("get", ()), "accounts:import_students": ("get", ()), "submissions:queue": ("get", ()),
@@ -125,6 +126,30 @@ class EveryUrlAccessTests(TestCase):
                 response = self.call(name, method, arguments)
                 self.assertEqual(response.status_code, 302)
                 self.assertTrue(response.url.startswith(reverse("accounts:login")), response.url)
+
+    def test_every_page_of_every_role_wears_the_shared_design(self):
+        """Tokens, icon, logo and one main heading on each page; the Admin pill only for administrators."""
+        roles = ((self.owner, STAFF | OWNER | TEACHER), (self.admin, STAFF | OWNER | ADMIN),
+                 (self.student, STUDENT | OWN_ATTEMPT))
+        pages = 0
+        for user, urls in roles:
+            self.client.force_login(user)
+            for name, (method, arguments) in (urls | {"accounts:dashboard": ("get", ())}).items():
+                if method != "get":
+                    continue
+                url = reverse(name, args=[self.objects[argument].pk for argument in arguments])
+                response = self.client.get(url, follow=True)
+                if not response["Content-Type"].startswith("text/html"):
+                    continue
+                pages += 1
+                with self.subTest(url=name, user=user.email):
+                    html = response.content.decode()
+                    for part in ("ocj/tokens.css", 'rel="icon"', "M16 1.4", "theme-toggle"):
+                        self.assertIn(part, html)
+                    self.assertEqual(html.count("<h1"), 1)
+                    self.assertNotIn(" style=", html)
+                    self.assertEqual('class="role-pill admin"' in html, user == self.admin)
+        self.assertGreater(pages, 40)
 
     def test_students_cannot_open_staff_or_admin_urls(self):
         self.assert_all(STAFF | OWNER | ADMIN | TEACHER, self.student, 403)

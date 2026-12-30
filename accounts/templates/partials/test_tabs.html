@@ -1,0 +1,10 @@
+{# Links between the pages of one test. Pass tab=<name of the current one>. #}
+<nav class="tabs" aria-label="This test">
+  <a href="{% url 'assessments:manage_detail' assessment.pk %}"{% if tab == "overview" %} aria-current="page"{% endif %}>Overview</a>
+  <a href="{% url 'submissions:assessment_list' assessment.pk %}"{% if tab == "submissions" %} aria-current="page"{% endif %}>Submissions</a>
+  <a href="{% url 'submissions:results' assessment.pk %}"{% if tab == "results" %} aria-current="page"{% endif %}>Results and release</a>
+  <a href="{% url 'submissions:leaderboard' assessment.pk %}"{% if tab == "leaderboard" %} aria-current="page"{% endif %}>Leaderboard</a>
+  <a href="{% url 'submissions:analytics' assessment.pk %}"{% if tab == "analytics" %} aria-current="page"{% endif %}>Analytics</a>
+  <a href="{% url 'submissions:drafts' assessment.pk %}"{% if tab == "drafts" %} aria-current="page"{% endif %}>Drafts</a>
+  <a href="{% url 'submissions:similarity' assessment.pk %}"{% if tab == "similarity" %} aria-current="page"{% endif %}>Similarity check</a>
+</nav>

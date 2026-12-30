@@ -1,24 +1,30 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submission queue</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"><meta http-equiv="refresh" content="10">{% include "partials/favicon.html" %}</head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Submission queue</h1>
-  <p>Refreshes every 10 seconds.</p>
-  <table>
+{% extends "base_admin_portal.html" %}
+{% block title %}Submission queue{% endblock %}
+{% block meta %}<meta http-equiv="refresh" content="10">{% endblock %}
+{% block crumb %}<li aria-current="page">Submission queue</li>{% endblock %}
+{% block portal %}
+<header class="page-head"><div><h1>Submission queue</h1><p>Refreshes every 10 seconds.</p></div></header>
+<dl class="tiles">
+  <div class="tile"><dt>Queued now</dt><dd>{{ counts.queued }}</dd></div>
+  <div class="tile{% if counts.running %} info{% endif %}"><dt>Running now</dt><dd>{{ counts.running }}</dd></div>
+  <div class="tile {% if runner_ok %}ok{% else %}bad{% endif %}"><dt>Sandbox runner</dt><dd>{% if runner_ok %}Healthy{% else %}Unavailable{% endif %}</dd></div>
+  <div class="tile {% if workers %}ok{% else %}bad{% endif %}"><dt>Workers responding</dt><dd>{{ workers|length }}</dd></div>
+</dl>
+<section class="card">
+  <h2>Details</h2>
+  <div class="table-wrap"><table><tbody>
     <tr><th>Queued</th><td>{{ counts.queued }}</td></tr>
     <tr><th>Running</th><td>{{ counts.running }}</td></tr>
     <tr><th>Finished</th><td>{{ counts.finished }}</td></tr>
     <tr><th>Failed (platform error, after retries)</th><td>{% if failed %}<strong>{{ failed }}</strong>{% else %}0{% endif %}</td></tr>
     <tr><th>Waiting over 10 minutes</th><td>{% if stuck %}<strong>{{ stuck }}</strong> (re-queued automatically every 5 minutes){% else %}0{% endif %}</td></tr>
-    <tr><th>Oldest queued job</th><td>{% if oldest_age %}{{ oldest_age }}{% else %}none waiting{% endif %}</td></tr>
-    <tr><th>Workers</th><td>{% for name, concurrency in workers %}{{ name }} ({{ concurrency|default:"?" }} at a time){% if not forloop.last %}, {% endif %}{% empty %}<strong>No worker responding</strong>{% endfor %}</td></tr>
-    <tr><th>Sandbox runner</th><td>{% if runner_ok %}Healthy{% else %}<strong>Unavailable</strong>{% endif %}</td></tr>
-  </table>
+    <tr><th>Oldest queued job</th><td class="mono">{% if oldest_age %}{{ oldest_age }}{% else %}none waiting{% endif %}</td></tr>
+    <tr><th>Workers</th><td class="mono">{% for name, concurrency in workers %}{{ name }} ({{ concurrency|default:"?" }} at a time){% if not forloop.last %}, {% endif %}{% empty %}<strong>No worker responding</strong>{% endfor %}</td></tr>
+    <tr><th>Sandbox runner</th><td>{% if runner_ok %}<span class="badge ok">Healthy</span>{% else %}<span class="badge bad">Unavailable</span>{% endif %}</td></tr>
+  </tbody></table></div>
+</section>
+<section class="card">
   <h2>Recent failed submissions</h2>
-  <ul>{% for s in recent_failures %}<li><a href="{% url 'submissions:detail' s.pk %}">#{{ s.pk }}</a> {{ s.problem.title }} ({{ s.student.email }}), {{ s.created_at }}</li>{% empty %}<li>None.</li>{% endfor %}</ul>
-  <p><a href="{% url 'accounts:admin_portal' %}">Administration</a></p>
-</main>
-</body>
-</html>
+  {% if recent_failures %}<ul class="rows">{% for s in recent_failures %}<li><div><a class="mono" href="{% url 'submissions:detail' s.pk %}">#{{ s.pk }}</a> {{ s.problem.title }}<span class="sub">{{ s.student.email }}</span></div><time>{{ s.created_at|date:"j M Y, H:i:s" }}</time></li>{% endfor %}</ul>{% else %}<p class="empty">None.</p>{% endif %}
+</section>
+{% endblock %}

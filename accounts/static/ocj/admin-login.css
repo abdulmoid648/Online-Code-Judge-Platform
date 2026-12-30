@@ -1,5 +1,10 @@
-/* Administrator sign-in page: the split screen and the amber badge. The rest is in auth.css. */
+/* Administrator sign-in page: only the split screen. The card is in auth.css, the rest in app.css. */
 body { display: grid; grid-template-columns: 45fr 55fr; }
+.auth-inner { width: 100%; max-width: 420px; }
+.auth .role-pill { margin: 0 0 .9rem; }
+.auth .theme-toggle { position: absolute; top: 1.25rem; right: 1.5rem; }
+.assurance { display: flex; gap: .55rem; margin: 1.5rem 0 0; padding-top: 1.15rem; border-top: 1px solid var(--ocj-border); color: var(--ocj-muted); font-size: .82rem; line-height: 1.5; }
+.other-login { margin: 1.25rem 0 0; text-align: center; font-size: .9rem; }
 
 /* Brand panel: always dark, in both themes */
 .brand {
@@ -8,41 +13,28 @@ body { display: grid; grid-template-columns: 45fr 55fr; }
   background:
     radial-gradient(circle, rgba(148, 163, 184, .13) 1px, transparent 1.5px) 0 0 / 22px 22px,
     linear-gradient(155deg, #0b1120 0%, #151a3a 55%, #2e2a78 100%);
-  border-right: 1px solid #1e293b;
+  border-right: 1px solid var(--ocj-nav-line);
 }
 .brand-main { margin: auto 0; max-width: 30rem; }
-.brand-mark { display: block; width: 60px; height: 60px; margin-bottom: 1.5rem; color: #a5b4fc; }
+.brand-mark { display: block; width: 60px; height: 60px; margin-bottom: 1.5rem; }
 .brand-name { margin: 0; font-size: 2.25rem; font-weight: 700; line-height: 1.15; letter-spacing: -.025em; }
-.brand-tagline { margin: .6rem 0 0; color: #cbd5e1; font-size: 1.05rem; }
+.brand-tagline { margin: .6rem 0 0; color: var(--ocj-nav-text); font-size: 1.05rem; }
 .pills { display: flex; flex-wrap: wrap; gap: .6rem; list-style: none; margin: 2rem 0 0; padding: 0; }
 .pills li {
   padding: .35rem .7rem; font: 500 .78rem/1.4 var(--ocj-font-mono); color: #e2e8f0;
   background: rgba(15, 23, 42, .65); border: 1px solid rgba(148, 163, 184, .28); border-radius: var(--ocj-radius-control);
 }
-.brand-note { margin: 0; font: 400 .78rem/1.5 var(--ocj-font-mono); color: #cbd5e1; }
-
-.badge {
-  display: inline-flex; align-items: center; gap: .45rem; margin: 0 0 .9rem; padding: .22rem .6rem;
-  font: 600 .72rem/1.5 var(--ocj-font-mono); letter-spacing: .06em;
-  color: var(--ocj-admin-text); background: var(--ocj-admin-bg);
-  border: 1px solid var(--ocj-admin-border); border-radius: var(--ocj-radius-control);
-}
-.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ocj-admin); }
+.brand-note { margin: 0; font: 400 .78rem/1.5 var(--ocj-font-mono); color: var(--ocj-nav-text); }
 
 /* Phones and narrow tablets: one column, with the brand as a compact header */
 @media (max-width: 860px) {
-  body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .brand { display: block; padding: 1rem 1.25rem; border-right: 0; border-bottom: 1px solid #1e293b; }
+  body { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .brand { display: block; padding: 1rem 1.25rem; border-right: 0; border-bottom: 1px solid var(--ocj-nav-line); }
   .brand-main { display: grid; grid-template-columns: auto 1fr; column-gap: .85rem; align-items: center; margin: 0; padding-right: 3.25rem; }
   .brand-mark { width: 40px; height: 40px; margin: 0; grid-row: span 2; }
   .brand-name { font-size: 1.1rem; letter-spacing: -.01em; }
   .brand-tagline { margin: 0; font-size: .8rem; line-height: 1.4; }
   .pills, .brand-note { display: none; }
   .auth { position: static; place-items: start center; padding: 1.75rem 1rem 2rem; }
-  .card { padding: 1.5rem 1.25rem; }
-  /* The toggle moves into the header, which is dark in both themes. */
-  body { position: relative; }
-  .theme-toggle { top: 1rem; right: 1rem; color: #e2e8f0; background: rgba(15, 23, 42, .65); border-color: rgba(148, 163, 184, .35); }
-  .theme-toggle:hover { color: #fff; background: #1e293b; }
-  .theme-toggle:focus-visible { outline-color: #a5b4fc; }
+  .auth .theme-toggle { top: 1rem; right: 1rem; } /* moves into the header */
 }

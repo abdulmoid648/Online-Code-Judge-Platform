@@ -1,12 +1,7 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found - Code Judge</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main class="error-page">
-  <h1>Page not found</h1>
-  <p>There is nothing at this address. It may have been moved, or the link may be wrong.</p>
-  <p><a href="/">Go to the start page</a></p>
-</main>
-</body>
-</html>
+{% extends "base_error.html" %}
+{% block title %}Page not found{% endblock %}
+{% block code %}Error 404{% endblock %}
+{% block heading %}Page not found{% endblock %}
+{% block content %}
+<p>There is nothing at this address. It may have been moved, or the link may be wrong.</p>
+{% endblock %}

@@ -102,4 +102,5 @@ To simulate a whole class taking a test, see `docs/simulation.md`.
 - `docs/requirements-traceability.md` - requirement-by-requirement status and evidence.
 - `docs/test-cases.md` - test cases with expected and actual results.
 - `docs/AI_USAGE_LOG.md` - AI usage log.
+- `docs/design-system.md` - the shared look: colour tokens, base templates, partials and which page uses what.
 - `docs/phase-3-design.md` - problem authoring and comparison rules.

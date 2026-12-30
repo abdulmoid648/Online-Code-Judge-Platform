@@ -1,0 +1,1 @@
+<span class="badge{% if problem.difficulty == "medium" %} warn{% elif problem.difficulty == "hard" or problem.difficulty == "advanced" %} bad{% else %} ok{% endif %}">{{ problem.get_difficulty_display }}</span>

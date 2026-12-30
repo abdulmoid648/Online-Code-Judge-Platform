@@ -1,16 +1,13 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">{% include "partials/favicon.html" %}</head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>{{ title }} for {{ problem.title }}</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Save case</button>
-  </form>
-  <p><a href="{% url 'problems:detail' problem.pk %}">Back to problem</a></p>
-</main>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}{% if form.errors %}Error: {% endif %}{{ title }}{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block crumbs %}<li><a href="{% url 'problems:list' %}">Problem bank</a></li><li><a href="{% url 'problems:detail' problem.pk %}">{{ problem.title }}</a></li><li aria-current="page">{{ title }}</li>{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>{{ title }} for {{ problem.title }}</h1></div></header>
+{% include "partials/form_errors.html" %}
+<form method="post">
+  {% csrf_token %}
+  <section class="card">{% for field in form %}{% include "partials/field.html" %}{% endfor %}</section>
+  <div class="form-actions"><button type="submit">Save case</button><a class="btn btn-secondary" href="{% url 'problems:detail' problem.pk %}">Back to problem</a></div>
+</form>
+{% endblock %}

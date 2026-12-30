@@ -52,7 +52,7 @@ class AdminLoginPageTests(TestCase):
     def test_static_files_exist(self):
         html = self.client.get(self.url).content.decode()
         paths = re.findall(r'(?:src|href)="/static/([^"]+)"', html)
-        self.assertEqual(len(paths), 5)
+        self.assertEqual(len(paths), 7)
         paths += ["vendor/fonts/inter-latin.woff2", "vendor/fonts/jetbrains-mono-latin.woff2"]
         for path in paths:
             self.assertIsNotNone(finders.find(path), path)

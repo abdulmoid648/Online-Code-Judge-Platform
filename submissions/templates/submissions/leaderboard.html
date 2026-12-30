@@ -1,27 +1,23 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaderboard - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Leaderboard: {{ assessment.title }}</h1>
-  {% if staff %}
-    <p><a href="{% url 'submissions:results' assessment.pk %}">Results</a></p>
-    <p>{% if visible %}Students can see this leaderboard, with other students' addresses masked.{% elif assessment.show_leaderboard %}Students will see this leaderboard once you release the results.{% else %}Students cannot see this leaderboard. Switch it on in the test settings.{% endif %}</p>
-  {% endif %}
-  <p>Ranked by total score, then problems solved, then the time of the last counted submission. Students level on all three share a rank.</p>
-  <table>
-    <thead><tr><th>Rank</th><th>Student</th><th>Solved ({{ problem_count }})</th><th>Total ({{ max_total }})</th><th>Last counted submission</th></tr></thead>
-    <tbody>
-    {% for entry in entries %}
-      <tr{% if entry.is_me %} aria-current="true"{% endif %}><td>{{ entry.rank }}</td>
-        <td>{% if entry.is_me %}<strong>{{ entry.name }} (you)</strong>{% else %}{{ entry.name }}{% endif %}</td>
-        <td>{{ entry.solved }}</td><td>{{ entry.total }}</td>
-        <td>{{ entry.finished_at|default:"-" }}</td></tr>
-    {% empty %}<tr><td colspan="5">Nobody has taken this test yet.</td></tr>{% endfor %}
-    </tbody>
-  </table>
-  {% if not staff %}<p><a href="{% url 'assessments:student_home' %}">My tests</a></p>{% endif %}
-</main>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Leaderboard - {{ assessment.title }}{% endblock %}
+{% block crumbs %}{% if staff %}{% include "partials/test_crumbs.html" %}{% else %}<li><a href="{% url 'assessments:student_home' %}">My tests</a></li>{% endif %}<li aria-current="page">Leaderboard</li>{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Leaderboard: {{ assessment.title }}</h1><p>Ranked by total score, then problems solved, then the time of the last counted submission. Students level on all three share a rank.</p></div></header>
+{% if staff %}
+{% include "partials/test_tabs.html" with tab="leaderboard" %}
+<div class="alert info" role="status"><svg class="icon" aria-hidden="true"><use href="#icon-users"/></svg><p>{% if visible %}Students can see this leaderboard, with other students' addresses masked.{% elif assessment.show_leaderboard %}Students will see this leaderboard once you release the results.{% else %}Students cannot see this leaderboard. Switch it on in the test settings.{% endif %}</p></div>
+{% endif %}
+{% if entries %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Rank</th><th>Student</th><th>Solved ({{ problem_count }})</th><th>Total ({{ max_total }})</th><th>Last counted submission</th></tr></thead>
+  <tbody>
+  {% for entry in entries %}
+    <tr{% if entry.is_me %} aria-current="true"{% endif %}><td class="mono">{{ entry.rank }}</td>
+      <td>{% if entry.is_me %}<strong>{{ entry.name }} (you)</strong>{% else %}{{ entry.name }}{% endif %}</td>
+      <td class="num">{{ entry.solved }}</td><td class="num"><strong>{{ entry.total }}</strong></td>
+      <td class="nowrap"><time>{{ entry.finished_at|date:"j M Y, H:i:s"|default:"-" }}</time></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="empty">Nobody has taken this test yet.</p>{% endif %}
+{% endblock %}

@@ -5,12 +5,14 @@ blocks or fails the user's action. Each attempt's outcome is kept in ``EmailLog`
 """
 
 import logging
+import re
 import smtplib
 
 from celery import shared_task
 from django.conf import settings
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
+from django.template.loader import render_to_string
 from kombu.exceptions import OperationalError
 
 from accounts.audit import record_event
@@ -19,6 +21,22 @@ from accounts.models import EmailLog
 logger = logging.getLogger(__name__)
 MAX_RETRIES = 3
 RETRY_SECONDS = 30  # 30 s, then 60 s, then 90 s
+LINK = re.compile(r"^https?://\S+$", re.MULTILINE)
+BUTTONS = {"verification": "Verify my email", "invitation": "Activate my account", "password_reset": "Choose a new password"}
+
+
+def html_version(kind, subject, body):
+    """The same words as the plain text in the branded layout; a link on its own line becomes the button."""
+    link = LINK.search(body)
+    before, after = (body[:link.start()], body[link.end():]) if link else (body, "")
+    return render_to_string("emails/message.html", {
+        "subject": subject, "before": _paragraphs(before), "after": _paragraphs(after),
+        "link": link.group(0) if link else "", "button": BUTTONS.get(kind, "Open Code Judge"),
+    })
+
+
+def _paragraphs(text):
+    return [part.strip() for part in text.split("\n\n") if part.strip()]
 
 
 def queue_email(kind, recipient, subject, body, *, key=None):
@@ -50,7 +68,8 @@ def deliver_email(self, log_id, subject, body):
         return
     log.attempts += 1
     try:
-        send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [log.recipient], fail_silently=False)
+        send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [log.recipient], fail_silently=False,
+                  html_message=html_version(log.kind, subject, body))
     except (OSError, smtplib.SMTPException) as exc:
         error = f"{type(exc).__name__}: {exc}"[:255]
         if self.request.retries < self.max_retries and not self.request.is_eager:

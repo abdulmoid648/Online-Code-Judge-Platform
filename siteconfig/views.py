@@ -8,6 +8,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.audit import record_event
+from accounts.emails import html_version
 from accounts.views import admin_required
 from siteconfig.forms import PlatformSettingsForm
 from siteconfig.services import current
@@ -51,9 +52,10 @@ def platform_settings(request):
 @require_POST
 def send_test_email(request):
     """Check the mail server: send one message to the signed-in administrator, now."""
+    subject, body = "Code Judge test email", "This is a test email from the Code Judge platform settings page."
     try:
-        send_mail("Code Judge test email", "This is a test email from the Code Judge platform settings page.",
-                  settings.DEFAULT_FROM_EMAIL, [request.user.email], fail_silently=False)
+        send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [request.user.email], fail_silently=False,
+                  html_message=html_version("test", subject, body))
     except (OSError, smtplib.SMTPException) as exc:
         record_event("test_email_failed", actor=request.user, details={"error": type(exc).__name__})
         messages.error(request, f"The test email could not be sent ({type(exc).__name__}). Check the mail settings.")

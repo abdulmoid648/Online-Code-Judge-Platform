@@ -30,8 +30,8 @@ class AdminLoginForm(LoginAlertMixin, AdminAuthenticationForm):
 
 
 class RoleRestrictedAdminSite(AdminSite):
-    site_header = "Online Code Judge Administration"
-    site_title = "Code Judge Admin"
+    site_header = "CodeJudge Administration"
+    site_title = "CodeJudge Admin"
     index_title = "Accounts and platform administration"
     login_form = AdminLoginForm
     login_template = "accounts/admin_login.html"
