@@ -2,29 +2,24 @@ from django import forms
 from django.contrib.admin import AdminSite
 from django.contrib.admin.forms import AdminAuthenticationForm
 
+from accounts.forms import LoginAlertMixin
 from accounts.models import User
 from accounts.security import login_is_rate_limited
 
 
-class AdminLoginForm(AdminAuthenticationForm):
+class AdminLoginForm(LoginAlertMixin, AdminAuthenticationForm):
     """Django's admin login form, plus "Remember me" and a clear message when sign-in is locked.
 
     Who may sign in is still decided by Django and VerifiedEmailBackend; this only changes the wording.
     """
+
+    alert_fields = ("username", "password")
 
     remember_me = forms.BooleanField(label="Remember me", required=False)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["username"].widget.input_type = "email"
-
-    def clean(self):
-        try:
-            return super().clean()
-        except forms.ValidationError:
-            for name in ("username", "password"):
-                self.fields[name].widget.attrs["aria-describedby"] = "login-alert"
-            raise
 
     def get_invalid_login_error(self):
         ip_address = self.request.META.get("REMOTE_ADDR", "") if self.request is not None else ""
