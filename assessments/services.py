@@ -181,7 +181,7 @@ EVENT_BATCHES_PER_MINUTE = 20
 
 
 def record_integrity_events(attempt, problem, events):
-    """Store paste/blur/focus events sent by the solve view. Returns the number stored.
+    """Store paste, tab, window and fullscreen events sent by the solve view. Returns the number stored.
 
     The client is untrusted: kinds are allow-listed, details are reduced to a pasted length,
     and batch size, total per problem and batches per minute are capped.
