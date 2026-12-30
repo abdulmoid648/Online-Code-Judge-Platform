@@ -1,0 +1,83 @@
+/* "Precision DevTools" design tokens, shared by any page that wants the new look.
+
+   Names are prefixed --ocj- so they can sit beside app.css, which has its own --bg, --primary, ...
+   The theme comes from <html data-theme="light|dark|auto">, which Django's admin/js/theme.js sets.
+
+   Where a brand colour is not readable enough for its job, a second token carries the readable shade:
+   --ocj-primary is for accents, borders and focus rings; --ocj-primary-solid is a fill behind white text;
+   --ocj-*-text is for words. Every text pair meets WCAG AA (4.5:1), and --ocj-control-border meets 3:1. */
+
+@font-face {
+  font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("../vendor/fonts/inter-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap;
+  src: url("../vendor/fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+  --ocj-font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ocj-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
+  --ocj-radius-card: 12px;
+  --ocj-radius-control: 8px;
+
+  --ocj-bg: #f8fafc;
+  --ocj-surface: #ffffff;
+  --ocj-border: #e2e8f0;
+  --ocj-control-border: #7f8ea3;
+  --ocj-text: #0f172a;
+  --ocj-muted: #64748b;
+
+  --ocj-primary: #4f46e5;
+  --ocj-primary-hover: #4338ca;
+  --ocj-primary-text: #4f46e5;
+  --ocj-primary-solid: #4f46e5;
+  --ocj-primary-solid-hover: #4338ca;
+  --ocj-on-primary: #ffffff;
+  --ocj-focus-ring: rgba(79, 70, 229, .28);
+
+  --ocj-admin: #d97706;
+  --ocj-admin-text: #92400e;
+  --ocj-admin-bg: #fffbeb;
+  --ocj-admin-border: #fcd34d;
+
+  --ocj-success: #059669;
+  --ocj-warning: #d97706;
+  --ocj-ai: #7c3aed;
+  --ocj-danger: #dc2626;
+  --ocj-danger-text: #b91c1c;
+  --ocj-danger-bg: #fef2f2;
+  --ocj-danger-border: #fecaca;
+
+  --ocj-shadow: 0 10px 30px rgba(15, 23, 42, .06);
+  --ocj-dot: rgba(100, 116, 139, .18);
+  --ocj-glow: rgba(99, 102, 241, .10);
+}
+
+/* The same dark values twice: once for an explicit choice, once for "auto" on a dark system. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ocj-bg: #0b1120; --ocj-surface: #0f172a; --ocj-border: #1e293b; --ocj-control-border: #5b6b82;
+  --ocj-text: #f1f5f9; --ocj-muted: #94a3b8;
+  --ocj-primary: #6366f1; --ocj-primary-hover: #818cf8; --ocj-primary-text: #a5b4fc;
+  --ocj-primary-solid: #4f46e5; --ocj-primary-solid-hover: #5b54ea; --ocj-focus-ring: rgba(129, 140, 248, .40);
+  --ocj-admin: #fbbf24; --ocj-admin-text: #fbbf24; --ocj-admin-bg: #221a0e; --ocj-admin-border: #78500f;
+  --ocj-success: #34d399; --ocj-warning: #fbbf24; --ocj-ai: #a78bfa;
+  --ocj-danger: #f87171; --ocj-danger-text: #fca5a5; --ocj-danger-bg: #2a1320; --ocj-danger-border: #7f1d1d;
+  --ocj-shadow: 0 10px 30px rgba(0, 0, 0, .35); --ocj-dot: rgba(148, 163, 184, .10); --ocj-glow: rgba(99, 102, 241, .16);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"], [data-theme="dark"]) {
+    color-scheme: dark;
+    --ocj-bg: #0b1120; --ocj-surface: #0f172a; --ocj-border: #1e293b; --ocj-control-border: #5b6b82;
+    --ocj-text: #f1f5f9; --ocj-muted: #94a3b8;
+    --ocj-primary: #6366f1; --ocj-primary-hover: #818cf8; --ocj-primary-text: #a5b4fc;
+    --ocj-primary-solid: #4f46e5; --ocj-primary-solid-hover: #5b54ea; --ocj-focus-ring: rgba(129, 140, 248, .40);
+    --ocj-admin: #fbbf24; --ocj-admin-text: #fbbf24; --ocj-admin-bg: #221a0e; --ocj-admin-border: #78500f;
+    --ocj-success: #34d399; --ocj-warning: #fbbf24; --ocj-ai: #a78bfa;
+    --ocj-danger: #f87171; --ocj-danger-text: #fca5a5; --ocj-danger-bg: #2a1320; --ocj-danger-border: #7f1d1d;
+    --ocj-shadow: 0 10px 30px rgba(0, 0, 0, .35); --ocj-dot: rgba(148, 163, 184, .10); --ocj-glow: rgba(99, 102, 241, .16);
+  }
+}
