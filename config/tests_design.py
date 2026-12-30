@@ -114,6 +114,7 @@ class PageTests(TestCase):
                 self.assertContains(response, 'class="role-pill admin"')
                 self.assertContains(response, "ocj/admin.css")
                 self.assertContains(response, 'class="theme-switch"', count=1)
+                self.assertNotContains(response, "admin/js/theme.js")  # it would save "auto" over a cleared choice
 
     def test_audit_events_show_a_coloured_badge_and_escape_the_action(self):
         self.client.force_login(User.objects.create_superuser(email="admin@example.com", password=PASSWORD))
@@ -157,6 +158,11 @@ class HeaderTests(TestCase):
         self.assertEqual(group.count('aria-label="'), 3)
         self.assertEqual(re.sub(r"<[^>]*>|\s", "", group), "")
         self.assertEqual(self.html.count("data-theme-choice"), 3)
+
+    def test_the_theme_is_set_before_the_page_is_drawn(self):
+        head = self.html[:self.html.index("<body")]
+        self.assertRegex(head, r'<script src="/static/ocj/theme\.js\?v=\w+"></script>')
+        self.assertNotIn("admin/js/theme.js", head)
 
     def test_every_drawing_has_its_own_size(self):
         for tag in re.findall(r"<svg[^>]*>", self.html):

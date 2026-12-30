@@ -8,9 +8,8 @@
   <link rel="stylesheet" href="{% static 'ocj/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'ocj/app.css' %}">
   {% block styles %}{% endblock %}
-  {# Django's own theme script: the same saved choice as the admin. Not deferred, so the page never flashes. #}
-  <script src="{% static 'admin/js/theme.js' %}"></script>
-  <script src="{% static 'ocj/theme.js' %}" defer></script>
+  {# Not deferred: it sets the theme before the page is drawn, so it never flashes. #}
+  <script src="{% static 'ocj/theme.js' %}"></script>
   <script src="{% static 'ocj/confirm.js' %}" defer></script>
   {% block head_scripts %}{% endblock %}
   {% include "partials/favicon.html" %}

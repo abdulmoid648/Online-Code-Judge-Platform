@@ -1,7 +1,9 @@
 {% extends "admin/base.html" %}{% load i18n static %}
 {# Django's own admin in the shared look: the same tokens, logo, icon and administrator pill as every other page. #}
 {% block title %}{% if errors or form.errors or adminform.form.errors %}{% translate "Error:" %} {% endif %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title }}{% endblock %}
-{% block extrahead %}{{ block.super }}<script src="{% static 'ocj/theme.js' %}" defer></script>{% include "partials/favicon.html" %}{% endblock %}
+{# Django's dark colours, but our theme script instead of its own. #}
+{% block dark-mode-vars %}<link rel="stylesheet" href="{% static 'admin/css/dark_mode.css' %}"><script src="{% static 'ocj/theme.js' %}"></script>{% endblock %}
+{% block extrahead %}{{ block.super }}{% include "partials/favicon.html" %}{% endblock %}
 {# Last of all, so it wins over Django's own files, including the ones single pages add. #}
 {% block responsive %}{{ block.super }}
 <link rel="stylesheet" href="{% static 'ocj/tokens.css' %}">

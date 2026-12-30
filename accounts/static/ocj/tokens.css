@@ -1,7 +1,7 @@
 /* "Precision DevTools" design tokens: the one place colours, fonts and radii are defined.
    Loaded by every page: config/templates/base.html and config/templates/admin/base_site.html.
 
-   The theme comes from <html data-theme="light|dark|auto">, which Django's admin/js/theme.js sets.
+   The theme comes from <html data-theme="light|dark|auto">, which ocj/theme.js sets.
    Where a brand colour is not readable enough as words, a -text token carries the readable shade, so every
    text pair meets WCAG AA (4.5:1). config/tests_design.py checks that, and that both dark blocks match. */
 
