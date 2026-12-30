@@ -32,11 +32,13 @@ body {
   background: var(--nav); color: #e5e7eb; padding: .7rem 1.5rem;
   box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
 }
-.topbar .brand { color: #fff; font-weight: 700; font-size: 1.1rem; text-decoration: none; letter-spacing: .2px; }
+.topbar .brand { display: inline-flex; align-items: center; gap: .5rem; color: #fff; font-weight: 700; font-size: 1.1rem; text-decoration: none; letter-spacing: .2px; }
+.topbar .brand b { font-weight: inherit; }
 .topbar .brand span { color: #a5b4fc; }
 .topbar nav { display: flex; gap: .25rem; flex-wrap: wrap; }
 .topbar nav a { color: #d1d5db; text-decoration: none; padding: .35rem .7rem; border-radius: 6px; }
 .topbar nav a:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.topbar nav a[aria-current=page] { background: rgba(165, 180, 252, .16); color: #fff; box-shadow: inset 0 0 0 1px rgba(165, 180, 252, .35); }
 .topbar .spacer { flex: 1; }
 .topbar .who { color: #9ca3af; font-size: .9rem; }
 .topbar form { margin: 0; }

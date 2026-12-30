@@ -61,6 +61,8 @@ def login_view(request):
             form.add_error(None, "Email or password is incorrect, or the account is not verified.")
         else:
             login(request, user)
+            # Unticked: the session ends with the browser. Ticked: the normal session length (SESSION_COOKIE_AGE).
+            request.session.set_expiry(None if form.cleaned_data["remember_me"] else 0)
             next_url = request.GET.get("next", "")
             if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
                 return redirect(next_url)

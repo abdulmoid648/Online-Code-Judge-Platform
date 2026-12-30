@@ -5,9 +5,22 @@ from django.contrib.auth.password_validation import validate_password
 from accounts.models import User
 
 
-class LoginForm(forms.Form):
-    email = forms.EmailField(max_length=254)
-    password = forms.CharField(widget=forms.PasswordInput, strip=False)
+class LoginAlertMixin:
+    """Ties the page's error alert to the inputs, so a screen reader reads it with the field."""
+
+    def add_error(self, field, error):
+        super().add_error(field, error)
+        if field is None:
+            for name in self.alert_fields:
+                self.fields[name].widget.attrs["aria-describedby"] = "login-alert"
+
+
+class LoginForm(LoginAlertMixin, forms.Form):
+    alert_fields = ("email", "password")
+
+    email = forms.EmailField(max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "username"}))
+    password = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}), strip=False)
+    remember_me = forms.BooleanField(label="Remember me", required=False)
 
 
 class RegistrationForm(forms.ModelForm):

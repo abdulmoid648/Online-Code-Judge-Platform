@@ -1,5 +1,5 @@
-<header class="topbar">
-  <a class="brand" href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'accounts:login' %}{% endif %}">Code<span>Judge</span></a>
+<header class="topbar{% if theme_toggle %} on-navy{% endif %}">
+  <a class="brand" href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'accounts:login' %}{% endif %}">{% include "partials/logo.html" with size=26 class="" %}<b>Code<span>Judge</span></b></a>
   {% if user.is_authenticated %}
   <nav>
     {% if user.role == "admin" %}
@@ -20,6 +20,9 @@
   <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
   {% else %}
   <span class="spacer"></span>
-  <nav><a href="{% url 'accounts:login' %}">Sign in</a><a href="{% url 'accounts:register' %}">Register</a></nav>
+  {% with page=request.resolver_match.view_name %}
+  <nav aria-label="Account"><a href="{% url 'accounts:login' %}"{% if page == "accounts:login" %} aria-current="page"{% endif %}>Sign in</a><a href="{% url 'accounts:register' %}"{% if page == "accounts:register" %} aria-current="page"{% endif %}>Register</a></nav>
+  {% endwith %}
+  {% if theme_toggle %}{% include "admin/color_theme_toggle.html" %}{% endif %}
   {% endif %}
 </header>

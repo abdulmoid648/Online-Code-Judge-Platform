@@ -52,7 +52,7 @@ class AdminLoginPageTests(TestCase):
     def test_static_files_exist(self):
         html = self.client.get(self.url).content.decode()
         paths = re.findall(r'(?:src|href)="/static/([^"]+)"', html)
-        self.assertEqual(len(paths), 4)
+        self.assertEqual(len(paths), 5)
         paths += ["vendor/fonts/inter-latin.woff2", "vendor/fonts/jetbrains-mono-latin.woff2"]
         for path in paths:
             self.assertIsNotNone(finders.find(path), path)
@@ -95,6 +95,8 @@ class AdminLoginPageTests(TestCase):
         self.assertEqual(response.cookies["sessionid"]["max-age"], 14 * 24 * 3600)
 
     def test_next_is_kept_and_outside_hosts_are_refused(self):
+        page = self.client.get(self.url, {"next": "/admin/accounts/user/"})
+        self.assertContains(page, '<input type="hidden" name="next" value="/admin/accounts/user/">')
         self.assertRedirects(self.sign_in(next="/admin/accounts/user/"), "/admin/accounts/user/")
         self.client.logout()
         self.assertRedirects(self.sign_in(next="https://evil.example/"), reverse("accounts:dashboard"))

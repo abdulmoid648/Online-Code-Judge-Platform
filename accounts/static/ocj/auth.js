@@ -1,5 +1,5 @@
 "use strict";
-// Extras for the administrator sign-in page. Without this script the form still works as a plain POST.
+// Extras for both sign-in pages. Without this script the form still works as a plain POST.
 {
   const form = document.getElementById("login-form");
   const password = document.getElementById("id_password");
