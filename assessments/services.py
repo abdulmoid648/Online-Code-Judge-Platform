@@ -13,6 +13,7 @@ from django.utils import timezone
 from assessments.emails import send_submission_received
 from assessments.models import Assessment, Attempt, Draft, IntegrityEvent
 from problems.models import MAX_CASE_TEXT_CHARS, MAX_CODE_CHARS
+from siteconfig.services import language_enabled
 from submissions.models import Submission
 
 MAX_CUSTOM_INPUT_CHARS = 100_000
@@ -79,6 +80,8 @@ def require_active(attempt, problem):
 def check_language(attempt, language):
     if language not in attempt.assessment.allowed_languages:
         raise RuleError("That language is not allowed in this test.")
+    if not language_enabled(language):
+        raise RuleError("The administrator has turned that language off.")
 
 
 def check_code(code):

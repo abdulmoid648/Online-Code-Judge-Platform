@@ -13,6 +13,7 @@ from problems.models import (
     TestCase,
     normalize_newlines,
 )
+from siteconfig.services import current
 
 
 def _starter_field_name(language):
@@ -85,6 +86,20 @@ class ProblemForm(forms.ModelForm):
                 initial=starter_code.get(language, ""),
                 widget=forms.Textarea(attrs={"rows": 6, "spellcheck": "false"}),
             )
+
+    def clean_time_limit_ms(self):
+        value = self.cleaned_data["time_limit_ms"]
+        limit = current().max_time_limit_ms
+        if value is not None and value > limit:
+            raise forms.ValidationError(f"The administrator allows at most {limit} ms.")
+        return value
+
+    def clean_memory_limit_mb(self):
+        value = self.cleaned_data["memory_limit_mb"]
+        limit = current().max_memory_limit_mb
+        if value is not None and value > limit:
+            raise forms.ValidationError(f"The administrator allows at most {limit} MB.")
+        return value
 
     def clean_tags(self):
         raw_tags = self.cleaned_data["tags"]

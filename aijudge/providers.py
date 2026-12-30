@@ -64,8 +64,13 @@ class MockProvider:
 
 
 def ai_enabled():
-    """Whether AI features are switched on. Pages use this to tell students that AI is used."""
-    return settings.AI_ENABLED
+    """Whether AI features are on: configured, and not switched off by the administrator.
+
+    Pages use this to tell students that AI is used, so it must match what get_provider() does.
+    """
+    from siteconfig.services import ai_switched_on
+
+    return ai_switched_on()
 
 
 def get_provider():

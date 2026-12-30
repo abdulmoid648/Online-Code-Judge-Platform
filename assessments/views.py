@@ -28,6 +28,7 @@ from assessments.services import (
 )
 from problems.languages import SUPPORTED_LANGUAGES
 from problems.models import Problem
+from siteconfig.services import enabled_languages
 from submissions.models import Submission
 from submissions.scoring import counted_score, pick_counted
 from submissions.serializers import student_view
@@ -229,7 +230,10 @@ def solve(request, attempt_id, problem_id):
         raise Http404("Problem not in this test.")
     drafts = {draft.language: draft.code for draft in Draft.objects.filter(attempt=attempt, problem=problem)}
     latest_draft = Draft.objects.filter(attempt=attempt, problem=problem).order_by("-updated_at").first()
-    languages = [(code, LANGUAGE_LABELS[code]) for code in attempt.assessment.allowed_languages]
+    enabled = {code for code, _ in enabled_languages()}
+    languages = [(code, LANGUAGE_LABELS[code]) for code in attempt.assessment.allowed_languages if code in enabled]
+    if not languages:
+        raise Http404("No language of this test is enabled.")
     initial_language = latest_draft.language if latest_draft else languages[0][0]
     starters = {code: (problem.starter_code or {}).get(code, "") for code, _ in languages}
     return render(request, "assessments/solve.html", {

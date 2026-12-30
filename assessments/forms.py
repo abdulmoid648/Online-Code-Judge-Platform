@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from assessments.models import Assessment
 from problems.languages import SUPPORTED_LANGUAGES
 from problems.models import Problem
+from siteconfig.services import enabled_languages
 
 User = get_user_model()
 DATETIME_INPUT = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
@@ -46,11 +47,26 @@ class AssessmentForm(forms.ModelForm):
             problems = problems | Problem.objects.filter(assessments=self.instance)
             self.initial["problems"] = list(self.instance.ordered_problems())
         self.fields["problems"].queryset = problems.distinct().order_by("title")
+        # Only languages the administrator enabled, plus any the test already uses so editing keeps them visible.
+        enabled = enabled_languages()
+        keep = set(self.instance.allowed_languages or []) if self.instance.pk else set()
+        self.fields["allowed_languages"].choices = [
+            (code, label) for code, label in SUPPORTED_LANGUAGES if code in {c for c, _ in enabled} | keep]
+        if not self.instance.pk:
+            self.fields["allowed_languages"].initial = [code for code, _ in enabled]
         for name in ("starts_at", "ends_at"):
             self.fields[name].input_formats = ["%Y-%m-%dT%H:%M"]
 
     def clean_wrong_attempt_penalty_percent(self):
         return self.cleaned_data["wrong_attempt_penalty_percent"] or 0  # left blank means no penalty
+
+    def clean_allowed_languages(self):
+        chosen = list(self.cleaned_data["allowed_languages"])
+        enabled = {code for code, _ in enabled_languages()}
+        already = set(self.instance.allowed_languages or []) if self.instance.pk else set()
+        if any(code not in enabled and code not in already for code in chosen):
+            raise forms.ValidationError("The administrator has turned that language off.")
+        return chosen
 
     def clean_max_hints(self):
         return self.cleaned_data["max_hints"] or 0  # left blank means off
