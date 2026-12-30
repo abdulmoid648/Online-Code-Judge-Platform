@@ -34,6 +34,9 @@ services:
       RUNNER_TOKEN: ${RUNNER_TOKEN:?Set RUNNER_TOKEN in .env (copy .env.example)}
       RUNNER_SANDBOX_IMAGE: ocjp-runner:local
       RUNNER_MAX_PARALLEL: ${RUNNER_MAX_PARALLEL:-4}
+      RUNNER_MAX_REQUESTS: ${RUNNER_MAX_REQUESTS:-8}
+      RUNNER_MAX_BODY_BYTES: ${RUNNER_MAX_BODY_BYTES:-16777216}
+      RUNNER_OUTPUT_LIMIT_BYTES: ${RUNNER_OUTPUT_LIMIT_BYTES:-1048576}
     volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
   ollama:
     # Optional local LLM for the AI judge: docker compose --profile ai up
