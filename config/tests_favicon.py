@@ -10,6 +10,7 @@ LINK = '{% include "partials/favicon.html" %}'
 EXTENDS = re.compile(r'{%\s*extends "([^"]+)"')
 # Not pages: pieces of a page, and the HTML part of an email.
 NOT_PAGES = {"partials", "emails"}
+NOT_PAGE_FILES = ("_email.html", "color_theme_toggle.html")  # a plain-text email, and the theme switch
 
 
 class FaviconTests(SimpleTestCase):
@@ -27,7 +28,7 @@ class FaviconTests(SimpleTestCase):
         """Follow {% extends %} up from each page: the base at the end must include the icon."""
         pages = {}
         for path in Path(settings.BASE_DIR).glob("*/templates/**/*.html"):
-            if not NOT_PAGES & set(path.parts) and not path.name.endswith("_email.html"):  # that one is plain text
+            if not NOT_PAGES & set(path.parts) and not path.name.endswith(NOT_PAGE_FILES):
                 root = next(parent for parent in path.parents if parent.name == "templates")
                 pages[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8")
         self.assertGreater(len(pages), 35)

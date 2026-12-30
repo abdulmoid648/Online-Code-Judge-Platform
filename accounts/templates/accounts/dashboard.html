@@ -9,16 +9,16 @@
   <h2>Go to</h2>
   <div class="links">
     {% if user.role == "admin" and user.is_superuser %}
-    <a class="link-card" href="{% url 'accounts:admin_portal' %}"><svg class="icon" aria-hidden="true"><use href="#icon-globe"/></svg><div><strong>Administration</strong><span>Platform health, accounts and settings</span></div></a>
+    <a class="link-card" href="{% url 'accounts:admin_portal' %}"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-globe"/></svg><div><strong>Administration</strong><span>Platform health, accounts and settings</span></div></a>
     {% endif %}
     {% if user.role == "teacher" %}
-    <a class="link-card" href="{% url 'accounts:teacher_portal' %}"><svg class="icon" aria-hidden="true"><use href="#icon-chart"/></svg><div><strong>Teacher area</strong><span>Your tests, submissions and reviews</span></div></a>
+    <a class="link-card" href="{% url 'accounts:teacher_portal' %}"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-chart"/></svg><div><strong>Teacher area</strong><span>Your tests, submissions and reviews</span></div></a>
     {% endif %}
     {% if user.role == "student" %}
-    <a class="link-card" href="{% url 'accounts:student_portal' %}"><svg class="icon" aria-hidden="true"><use href="#icon-list"/></svg><div><strong>Student area</strong><span>Join a test and see your results</span></div></a>
+    <a class="link-card" href="{% url 'accounts:student_portal' %}"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-list"/></svg><div><strong>Student area</strong><span>Join a test and see your results</span></div></a>
     {% else %}
-    <a class="link-card" href="{% url 'problems:list' %}"><svg class="icon" aria-hidden="true"><use href="#icon-code"/></svg><div><strong>Problem bank</strong><span>Write, test and publish problems</span></div></a>
-    <a class="link-card" href="{% url 'assessments:manage_list' %}"><svg class="icon" aria-hidden="true"><use href="#icon-clock"/></svg><div><strong>Tests</strong><span>Schedule tests and release results</span></div></a>
+    <a class="link-card" href="{% url 'problems:list' %}"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-code"/></svg><div><strong>Problem bank</strong><span>Write, test and publish problems</span></div></a>
+    <a class="link-card" href="{% url 'assessments:manage_list' %}"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-clock"/></svg><div><strong>Tests</strong><span>Schedule tests and release results</span></div></a>
     {% endif %}
   </div>
 </section>

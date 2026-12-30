@@ -6,7 +6,7 @@
   <div><h1>Submission {{ submission.pk }}</h1><p>{{ submission.student.email }}, {{ submission.problem.title }} ({{ submission.problem.marks }} marks){% if submission.is_auto %}. Auto-submitted at the deadline{% endif %}</p></div>
   <div class="actions"><form method="post" action="{% url 'submissions:rejudge' submission.pk %}">{% csrf_token %}<button type="submit" class="btn-secondary">Rejudge this submission</button></form></div>
 </header>
-{% if submission.needs_review %}<div class="alert warning" role="status"><svg class="icon" aria-hidden="true"><use href="#icon-alert"/></svg><p><strong>Flagged for review.</strong> The AI judge disagreed with the tests, raised a flag or was not available, or the platform could not judge this. Check the code, then save the marks below to clear the flag.</p></div>{% endif %}
+{% if submission.needs_review %}<div class="alert warning" role="status"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-alert"/></svg><p><strong>Flagged for review.</strong> The AI judge disagreed with the tests, raised a flag or was not available, or the platform could not judge this. Check the code, then save the marks below to clear the flag.</p></div>{% endif %}
 <section class="card">
   <dl class="facts">
     <div><dt>Verdict</dt><dd>{% include "partials/verdict.html" with s=submission %}</dd></div>

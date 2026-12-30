@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}{% load i18n static %}
 {# Django's own admin in the shared look: the same tokens, logo, icon and administrator pill as every other page. #}
 {% block title %}{% if errors or form.errors or adminform.form.errors %}{% translate "Error:" %} {% endif %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title }}{% endblock %}
-{% block extrahead %}{{ block.super }}{% include "partials/favicon.html" %}{% endblock %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'ocj/theme.js' %}" defer></script>{% include "partials/favicon.html" %}{% endblock %}
 {# Last of all, so it wins over Django's own files, including the ones single pages add. #}
 {% block responsive %}{{ block.super }}
 <link rel="stylesheet" href="{% static 'ocj/tokens.css' %}">
@@ -15,11 +15,12 @@
 {% endblock %}
 
 {% block welcome-msg %}<strong class="who">{{ user.email }}</strong>{% endblock %}
+{# Django's password page replaces this block and adds the theme switch itself, so the switch belongs in here. #}
 {% block userlinks %}
+{% include "admin/color_theme_toggle.html" %}
 <a href="{% url 'accounts:admin_portal' %}">{% translate "Platform overview" %}</a>
 {% if site_url %}<a href="{{ site_url }}">{% translate "View site" %}</a>{% endif %}
 {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">{% translate "Change password" %}</a>{% endif %}
 <form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">{% translate "Log out" %}</button></form>
-{% include "admin/color_theme_toggle.html" %}
 {% endblock %}
-{% block extrabody %}{{ block.super }}{% include "partials/icons.html" with in_admin=True %}{% endblock %}
+{% block extrabody %}{{ block.super }}{% include "partials/icons.html" %}{% endblock %}

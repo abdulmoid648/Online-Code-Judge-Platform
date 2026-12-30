@@ -5,7 +5,7 @@
 <header class="page-head"><div><h1>Results: {{ assessment.title }}</h1><p>Counted submission per problem: {{ assessment.get_score_policy_display|lower }}. Scoring: {{ assessment.get_scoring_mode_display|lower }}.</p></div>
   <div class="actions"><a class="btn btn-secondary" href="{% url 'submissions:results_csv' assessment.pk %}">Export CSV</a></div></header>
 {% include "partials/test_tabs.html" with tab="results" %}
-{% if pending %}<div class="alert warning" role="status"><svg class="icon" aria-hidden="true"><use href="#icon-clock"/></svg><p><strong>{{ pending }} submission(s) are still being judged.</strong></p></div>{% endif %}
+{% if pending %}<div class="alert warning" role="status"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-clock"/></svg><p><strong>{{ pending }} submission(s) are still being judged.</strong></p></div>{% endif %}
 {% if rows %}
 <div class="table-wrap"><table>
   <thead><tr><th>Student</th>{% for problem in problems %}<th>{{ problem.title }} ({{ problem.marks }})</th>{% endfor %}<th>Total ({{ max_total }})</th></tr></thead>

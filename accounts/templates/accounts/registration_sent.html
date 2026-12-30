@@ -1,7 +1,7 @@
 {% extends "base_auth.html" %}
 {% block title %}Check your email{% endblock %}
 {% block card %}
-<svg class="state-icon " aria-hidden="true"><use href="#icon-mail"/></svg>
+<svg class="state-icon " width="48" height="48" aria-hidden="true"><use href="#icon-mail"/></svg>
 <h1>Check your email</h1>
 <p class="subtitle">If the address can receive mail, a verification link was sent to <strong>{{ email }}</strong>.</p>
 <p class="new-account"><a href="{% url 'accounts:login' %}">Back to sign in</a></p>

@@ -22,8 +22,8 @@
   </nav>
   <span class="spacer"></span>
   <div class="user-menu">
-    <span class="who" title="{{ user.email }}">{{ user.email }}</span>
     {% include "admin/color_theme_toggle.html" %}
+    <span class="who" title="{{ user.email }}">{{ user.email }}</span>
     <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="sign-out">Sign out</button></form>
   </div>
   {% else %}

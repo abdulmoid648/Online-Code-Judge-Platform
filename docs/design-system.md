@@ -26,6 +26,10 @@ One look for every page: public, student, teacher, administrator, Django admin, 
 
 The dark values appear twice in `tokens.css`: once for a chosen theme and once for "automatic". Change both.
 
+The theme switch is `admin/color_theme_toggle.html` (it replaces Django's) with `ocj/theme.js`.
+
+Every static address ends in a fingerprint of the file (`config/static_storage.py`), so a browser never shows new pages with an old stylesheet. Always write `{% static %}`, never a plain `/static/` address. Give every `<svg>` a `width` and `height`.
+
 ## Which page uses what
 
 | Area | Base | Pages |

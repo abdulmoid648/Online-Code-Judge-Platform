@@ -5,7 +5,7 @@
 <header class="page-head"><div><h1>Leaderboard: {{ assessment.title }}</h1><p>Ranked by total score, then problems solved, then the time of the last counted submission. Students level on all three share a rank.</p></div></header>
 {% if staff %}
 {% include "partials/test_tabs.html" with tab="leaderboard" %}
-<div class="alert info" role="status"><svg class="icon" aria-hidden="true"><use href="#icon-users"/></svg><p>{% if visible %}Students can see this leaderboard, with other students' addresses masked.{% elif assessment.show_leaderboard %}Students will see this leaderboard once you release the results.{% else %}Students cannot see this leaderboard. Switch it on in the test settings.{% endif %}</p></div>
+<div class="alert info" role="status"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-users"/></svg><p>{% if visible %}Students can see this leaderboard, with other students' addresses masked.{% elif assessment.show_leaderboard %}Students will see this leaderboard once you release the results.{% else %}Students cannot see this leaderboard. Switch it on in the test settings.{% endif %}</p></div>
 {% endif %}
 {% if entries %}
 <div class="table-wrap"><table>

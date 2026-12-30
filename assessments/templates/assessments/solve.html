@@ -11,7 +11,7 @@
   <a class="test-title" href="{% url 'assessments:attempt' attempt.pk %}">{{ assessment.title }}</a>
   <nav aria-label="Problems">{% for item in problems %}<a href="{% url 'assessments:solve' attempt.pk item.pk %}" class="problem-pill {{ item.status }}" title="{{ item.title }}: {{ item.status_label }}"{% if item.pk == problem.pk %} aria-current="page"{% endif %}>{{ forloop.counter }}<span class="visually-hidden"> ({{ item.status_label }})</span></a> {% endfor %}</nav>
   <span class="spacer"></span>
-  {% if active %}<span class="timer"><svg class="icon" aria-hidden="true"><use href="#icon-clock"/></svg>Time left: <span id="countdown" data-seconds="{{ attempt.seconds_left }}"></span></span>{% else %}<span class="timer">Time is up: this attempt is closed.</span>{% endif %}
+  {% if active %}<span class="timer"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-clock"/></svg>Time left: <span id="countdown" data-seconds="{{ attempt.seconds_left }}"></span></span>{% else %}<span class="timer">Time is up: this attempt is closed.</span>{% endif %}
   <a class="sign-out" href="{% url 'assessments:attempt' attempt.pk %}">Overview</a>
   {% include "admin/color_theme_toggle.html" %}
 </header>

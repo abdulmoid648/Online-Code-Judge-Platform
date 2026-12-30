@@ -2,7 +2,7 @@
 body { display: grid; grid-template-columns: 45fr 55fr; }
 .auth-inner { width: 100%; max-width: 420px; }
 .auth .role-pill { margin: 0 0 .9rem; }
-.auth .theme-toggle { position: absolute; top: 1.25rem; right: 1.5rem; }
+.auth .theme-switch { position: absolute; top: 1.25rem; right: 1.5rem; background: var(--ocj-nav); }
 .assurance { display: flex; gap: .55rem; margin: 1.5rem 0 0; padding-top: 1.15rem; border-top: 1px solid var(--ocj-border); color: var(--ocj-muted); font-size: .82rem; line-height: 1.5; }
 .other-login { margin: 1.25rem 0 0; text-align: center; font-size: .9rem; }
 
@@ -30,11 +30,11 @@ body { display: grid; grid-template-columns: 45fr 55fr; }
 @media (max-width: 860px) {
   body { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .brand { display: block; padding: 1rem 1.25rem; border-right: 0; border-bottom: 1px solid var(--ocj-nav-line); }
-  .brand-main { display: grid; grid-template-columns: auto 1fr; column-gap: .85rem; align-items: center; margin: 0; padding-right: 3.25rem; }
+  .brand-main { display: grid; grid-template-columns: auto 1fr; column-gap: .85rem; align-items: center; margin: 0; padding-right: 6.75rem; }
   .brand-mark { width: 40px; height: 40px; margin: 0; grid-row: span 2; }
   .brand-name { font-size: 1.1rem; letter-spacing: -.01em; }
   .brand-tagline { margin: 0; font-size: .8rem; line-height: 1.4; }
   .pills, .brand-note { display: none; }
   .auth { position: static; place-items: start center; padding: 1.75rem 1rem 2rem; }
-  .auth .theme-toggle { top: 1rem; right: 1rem; } /* moves into the header */
+  .auth .theme-switch { top: 1rem; right: 1rem; } /* moves into the header */
 }

@@ -3,6 +3,7 @@
 ``test_every_url_is_covered`` fails when a URL is added without deciding who may open it.
 """
 
+import re
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -144,10 +145,11 @@ class EveryUrlAccessTests(TestCase):
                 pages += 1
                 with self.subTest(url=name, user=user.email):
                     html = response.content.decode()
-                    for part in ("ocj/tokens.css", 'rel="icon"', "M16 1.4", "theme-toggle"):
+                    for part in ("ocj/tokens.css", 'rel="icon"', "M16 1.4", 'class="theme-switch"'):
                         self.assertIn(part, html)
                     self.assertEqual(html.count("<h1"), 1)
                     self.assertNotIn(" style=", html)
+                    self.assertEqual(re.findall(r'(?:src|href)="/static/[^"?]+"', html), [])  # all carry a version
                     self.assertEqual('class="role-pill admin"' in html, user == self.admin)
         self.assertGreater(pages, 40)
 

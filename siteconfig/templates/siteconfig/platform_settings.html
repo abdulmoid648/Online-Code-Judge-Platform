@@ -9,7 +9,7 @@
   <form method="post">
     {% csrf_token %}
     {% for field in form %}{% include "partials/field.html" %}{% endfor %}
-    {% if not server_ai %}<div class="alert warning" role="status"><svg class="icon" aria-hidden="true"><use href="#icon-alert"/></svg><p>The server has no AI configured (AI_ENABLED is off), so the AI stays off whatever this box says.</p></div>{% endif %}
+    {% if not server_ai %}<div class="alert warning" role="status"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-alert"/></svg><p>The server has no AI configured (AI_ENABLED is off), so the AI stays off whatever this box says.</p></div>{% endif %}
     <button type="submit">Save settings</button>
   </form>
 </section>

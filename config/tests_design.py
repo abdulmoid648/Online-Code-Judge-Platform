@@ -1,9 +1,13 @@
 """The shared design: readable colours, one dark theme, and the same look on signed-out and Django admin pages."""
 
+import os
 import re
+import tempfile
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
+from django.templatetags.static import static
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -109,6 +113,7 @@ class PageTests(TestCase):
                 self.assert_designed(response)
                 self.assertContains(response, 'class="role-pill admin"')
                 self.assertContains(response, "ocj/admin.css")
+                self.assertContains(response, 'class="theme-switch"', count=1)
 
     def test_audit_events_show_a_coloured_badge_and_escape_the_action(self):
         self.client.force_login(User.objects.create_superuser(email="admin@example.com", password=PASSWORD))
@@ -136,6 +141,56 @@ class PageTests(TestCase):
             for name in form.fields:
                 with self.subTest(url=url, field=name):
                     self.assertIn(f'name="{name}"', html)
+
+
+class HeaderTests(TestCase):
+    """The header must hold together even for a browser that still has an old stylesheet."""
+
+    def setUp(self):
+        user = User.objects.create_user(email="s@example.com", password=PASSWORD, role="student", email_verified=True)
+        self.client.force_login(user)
+        self.html = self.client.get(reverse("accounts:dashboard")).content.decode()
+
+    def test_the_theme_switch_is_three_named_icon_buttons_without_visible_words(self):
+        group = re.search(r'(?s)<div class="theme-switch" role="group" aria-label="[^"]+">(.*?)</div>', self.html).group(1)
+        self.assertEqual(re.findall(r'data-theme-choice="(\w+)"', group), ["light", "auto", "dark"])
+        self.assertEqual(group.count('aria-label="'), 3)
+        self.assertEqual(re.sub(r"<[^>]*>|\s", "", group), "")
+        self.assertEqual(self.html.count("data-theme-choice"), 3)
+
+    def test_every_drawing_has_its_own_size(self):
+        for tag in re.findall(r"<svg[^>]*>", self.html):
+            with self.subTest(tag=tag):
+                self.assertRegex(tag, r'\bwidth="\d+" height="\d+"')
+
+    def test_the_icon_sheet_takes_no_place_on_the_page(self):
+        self.assertRegex(self.html, r'<svg hidden width="0" height="0"[^>]*>\s*<defs>')
+
+    def test_order_of_the_header(self):
+        body = self.html[self.html.index("<body"):]
+        places = [body.index(part) for part in (
+            'class="skip-link"', '<header class="topbar"', 'class="brand"', 'aria-label="Main"', 'class="theme-switch"',
+            'class="who"', 'class="sign-out"', "</header>", '<main id="main"')]
+        self.assertEqual(places, sorted(places))
+        self.assertEqual(body[:body.index("</header>")].count(">s@example.com<"), 1)
+
+
+class StaticAddressTests(SimpleTestCase):
+    def test_the_address_changes_with_the_contents(self):
+        with tempfile.TemporaryDirectory() as folder, override_settings(STATICFILES_DIRS=[folder]):
+            finders.get_finder.cache_clear()
+            self.addCleanup(finders.get_finder.cache_clear)
+            file = Path(folder, "probe.css")
+            file.write_text("a{}", encoding="utf-8")
+            first = static("probe.css")
+            self.assertRegex(first, r"/static/probe\.css\?v=[0-9a-f]{10}$")
+            self.assertEqual(static("probe.css"), first)
+            file.write_text("b{color:red}", encoding="utf-8")
+            os.utime(file, ns=(1, 1))
+            self.assertNotEqual(static("probe.css"), first)
+
+    def test_an_unknown_file_keeps_its_plain_address(self):
+        self.assertEqual(static("nothing-here.css"), "/static/nothing-here.css")
 
 
 class EmailLayoutTests(SimpleTestCase):

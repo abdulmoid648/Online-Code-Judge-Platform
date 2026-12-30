@@ -40,7 +40,7 @@ class AdminLoginPageTests(TestCase):
             self.assertIn(f'<label for="id_{field}">', html)
         self.assertContains(response, f'href="{reverse("accounts:login")}"')
         self.assertContains(response, f'href="{reverse("accounts:password_reset")}"')
-        self.assertContains(response, 'class="theme-toggle"')
+        self.assertContains(response, 'class="theme-switch"')
         self.assertNotContains(response, 'role="alert"')
 
     def test_page_needs_no_inline_code_or_outside_host(self):
@@ -51,8 +51,8 @@ class AdminLoginPageTests(TestCase):
 
     def test_static_files_exist(self):
         html = self.client.get(self.url).content.decode()
-        paths = re.findall(r'(?:src|href)="/static/([^"]+)"', html)
-        self.assertEqual(len(paths), 7)
+        paths = re.findall(r'(?:src|href)="/static/([^"?]+)', html)
+        self.assertEqual(len(paths), 8)
         paths += ["vendor/fonts/inter-latin.woff2", "vendor/fonts/jetbrains-mono-latin.woff2"]
         for path in paths:
             self.assertIsNotNone(finders.find(path), path)

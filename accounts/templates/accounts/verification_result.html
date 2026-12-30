@@ -2,12 +2,12 @@
 {% block title %}Account verification{% endblock %}
 {% block card %}
 {% if verified %}
-<svg class="state-icon ok" aria-hidden="true"><use href="#icon-check"/></svg>
+<svg class="state-icon ok" width="48" height="48" aria-hidden="true"><use href="#icon-check"/></svg>
 <h1>Email verified</h1>
 <p class="subtitle">Your account is ready. You can now sign in.</p>
 <a class="btn submit" href="{% url 'accounts:login' %}">Sign in</a>
 {% else %}
-<svg class="state-icon bad" aria-hidden="true"><use href="#icon-alert"/></svg>
+<svg class="state-icon bad" width="48" height="48" aria-hidden="true"><use href="#icon-alert"/></svg>
 <h1>Link is invalid or expired</h1>
 <p class="subtitle">Request a new verification or invitation link.</p>
 <a class="btn btn-secondary submit" href="{% url 'accounts:login' %}">Back to sign in</a>

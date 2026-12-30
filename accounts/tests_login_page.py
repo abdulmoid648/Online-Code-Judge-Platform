@@ -52,7 +52,7 @@ class LoginPageTests(TestCase):
         html = self.client.get(self.url).content.decode()
         self.assertNotRegex(html, r"<style|\sstyle=|\son\w+=|<script(?![^>]*\ssrc=)")
         self.assertNotRegex(html, r'(?:src|href)="(?:https?:)?//')
-        for path in re.findall(r'(?:src|href)="/static/([^"]+)"', html):
+        for path in re.findall(r'(?:src|href)="/static/([^"?]+)', html):
             self.assertIsNotNone(finders.find(path), path)
 
     def test_wrong_password_shows_the_existing_message_and_links_it_to_the_fields(self):

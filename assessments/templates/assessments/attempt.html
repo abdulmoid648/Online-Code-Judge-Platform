@@ -7,13 +7,13 @@
     <h1>{{ assessment.title }}</h1>
     {% if assessment.description %}<p>{{ assessment.description|linebreaksbr }}</p>{% endif %}
   </div>
-  {% if active %}<div class="timer"><svg class="icon" aria-hidden="true"><use href="#icon-clock"/></svg>Time left <strong id="countdown" data-seconds="{{ attempt.seconds_left }}">{{ attempt.seconds_left }} s</strong></div>{% endif %}
+  {% if active %}<div class="timer"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-clock"/></svg>Time left <strong id="countdown" data-seconds="{{ attempt.seconds_left }}">{{ attempt.seconds_left }} s</strong></div>{% endif %}
 </header>
 {% if active %}
 <p class="muted">Deadline <time>{{ attempt.deadline|date:"j M Y, H:i" }}</time>. When time runs out your latest saved code is submitted automatically, even if this page is closed.</p>
 {% include "assessments/partials/integrity_notice.html" %}
 {% else %}
-<div class="alert info" role="status"><svg class="icon" aria-hidden="true"><use href="#icon-alert"/></svg><p>This attempt is closed{% if attempt.finalized_at %} (finished <time>{{ attempt.finalized_at|date:"j M Y, H:i" }}</time>){% endif %}.{% if not assessment.results_released_at %} Results appear here after your teacher releases them.{% endif %}</p></div>
+<div class="alert info" role="status"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-alert"/></svg><p>This attempt is closed{% if attempt.finalized_at %} (finished <time>{{ attempt.finalized_at|date:"j M Y, H:i" }}</time>){% endif %}.{% if not assessment.results_released_at %} Results appear here after your teacher releases them.{% endif %}</p></div>
 {% endif %}
 {% include "assessments/partials/ai_notice.html" %}
 <div class="table-wrap"><table>
