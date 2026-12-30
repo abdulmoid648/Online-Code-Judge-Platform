@@ -11,7 +11,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import AuditEvent
+from accounts.emails import deliver_email
+from accounts.models import AuditEvent, EmailLog
 from assessments.models import Assessment, AssessmentProblem, Attempt
 from judge.runner_client import BatchResult, RunnerUnavailable
 from problems.models import Problem
@@ -168,8 +169,8 @@ class SubmissionFilterTests(JudgingFixture):
 class FailedEmailTests(JudgingFixture):
     def test_results_are_released_even_when_the_email_fails(self):
         self.client.force_login(self.teacher)
-        with mock.patch("submissions.emails.send_mail", side_effect=OSError("mail server down")), \
-                self.captureOnCommitCallbacks(execute=True):
+        with mock.patch("accounts.emails.send_mail", side_effect=OSError("mail server down")), \
+                self.assertLogs("accounts.emails", level="ERROR"), self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(reverse("submissions:release", args=[self.assessment.pk]))
         self.assertEqual(response.status_code, 302)
         self.assessment.refresh_from_db()
@@ -178,22 +179,27 @@ class FailedEmailTests(JudgingFixture):
         self.assertFalse(AuditEvent.objects.filter(action="results_email_sent").exists())
 
     def test_the_worker_retries_a_failed_results_email(self):
-        with mock.patch("submissions.emails.send_mail", side_effect=OSError("mail server down")), \
-                mock.patch.object(send_results_released, "retry", side_effect=Retry()) as retry, \
+        log = send_results_released(self.assessment, self.student)
+        with mock.patch("accounts.emails.send_mail", side_effect=OSError("mail server down")), \
+                mock.patch.object(deliver_email, "retry", side_effect=Retry()) as retry, \
                 self.assertRaises(Retry):
-            run_in_worker(send_results_released, self.assessment.pk, self.student.pk)
+            run_in_worker(deliver_email, log.pk, log.subject, "body")
         self.assertEqual(retry.call_args.kwargs["countdown"], 30)
+        log.refresh_from_db()
+        self.assertEqual((log.status, log.attempts), (EmailLog.Status.QUEUED, 1))
+        self.assertIn("mail server down", log.error)
         self.assertFalse(AuditEvent.objects.filter(action="results_email_failed").exists())
 
     def test_results_email_goes_to_the_student_and_names_the_test(self):
-        send_results_released(self.assessment.pk, self.student.pk)
+        with self.captureOnCommitCallbacks(execute=True):
+            send_results_released(self.assessment, self.student)
         message = mail.outbox[0]
         self.assertEqual((message.to, message.subject), ([self.student.email], "Results released: Quiz"))
         self.assertIn("My tests", message.body)
 
     def test_registration_still_works_when_the_email_fails(self):
-        with mock.patch("accounts.views.send_mail", side_effect=OSError("mail server down")), \
-                self.assertLogs("accounts.views", level="ERROR"):
+        with mock.patch("accounts.emails.send_mail", side_effect=OSError("mail server down")), \
+                self.assertLogs("accounts.emails", level="ERROR"), self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(reverse("accounts:register"), {
                 "email": "new@example.com", "password1": "Another-Strong-Password-839!",
                 "password2": "Another-Strong-Password-839!",

@@ -10,6 +10,7 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from assessments.emails import send_submission_received
 from assessments.models import Assessment, Attempt, Draft, IntegrityEvent
 from problems.models import MAX_CASE_TEXT_CHARS, MAX_CODE_CHARS
 from submissions.models import Submission
@@ -141,6 +142,8 @@ def create_submission(attempt, problem, *, kind, language, code, custom_input=No
             custom_input=custom_input if use_custom else "", use_custom_input=use_custom, is_auto=is_auto,
         )
         enqueue_judging(submission)
+        if kind == Submission.Kind.SUBMIT:
+            send_submission_received(submission)
     return submission
 
 

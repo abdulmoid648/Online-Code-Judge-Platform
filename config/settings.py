@@ -94,11 +94,21 @@ CELERY_BEAT_SCHEDULE = {
     # Deadline auto-submit backstop: finalizes expired attempts even when no browser is open.
     "sweep-expired-attempts": {"task": "submissions.tasks.sweep_expired_attempts", "schedule": 60.0},
     "requeue-stuck-submissions": {"task": "submissions.tasks.requeue_stuck_submissions", "schedule": 300.0},
+    "send-test-reminders": {"task": "assessments.emails.send_test_reminders", "schedule": 300.0},
 }
+# Email: Mailpit in development; any SMTP server in production. Sent by the worker (accounts/emails.py).
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
 EMAIL_HOST = os.getenv("EMAIL_HOST", "mailpit")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "1025"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "False").lower() == "true"
+EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "False").lower() == "true"
+if EMAIL_USE_TLS and EMAIL_USE_SSL:
+    raise ImproperlyConfigured("Set only one of EMAIL_USE_TLS and EMAIL_USE_SSL.")
+EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@judge.local")
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+TEST_REMINDER_MINUTES = int(os.getenv("TEST_REMINDER_MINUTES", "60"))
 
 AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "accounts:login"

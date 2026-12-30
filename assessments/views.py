@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts.audit import record_event
 from accounts.views import role_required
 from aijudge.providers import ai_enabled
+from assessments.emails import send_test_assigned
 from assessments.forms import AssessmentForm, JoinForm
 from assessments.hints import hints_available, hints_left, request_hint, student_hints
 from assessments.models import Assessment, Attempt, Draft
@@ -68,6 +69,7 @@ def manage_create(request):
         assessment.save()
         form.save_m2m()
         form.save_problems(assessment)
+        send_test_assigned(assessment, assessment.assigned_students.all())
         record_event("assessment_created", actor=request.user, target=assessment)
         messages.success(request, f"Test created. Access code: {assessment.access_code}")
         return redirect("assessments:manage_detail", pk=assessment.pk)
@@ -83,7 +85,9 @@ def manage_edit(request, pk):
         return HttpResponseForbidden("You do not have permission to access this test.")
     form = AssessmentForm(request.POST or None, instance=assessment, user=request.user)
     if request.method == "POST" and form.is_valid():
+        already = set(assessment.assigned_students.values_list("pk", flat=True))
         form.save()
+        send_test_assigned(assessment, assessment.assigned_students.exclude(pk__in=already))
         record_event("assessment_updated", actor=request.user, target=assessment)
         messages.success(request, "Test saved.")
         return redirect("assessments:manage_detail", pk=assessment.pk)

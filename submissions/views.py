@@ -295,8 +295,8 @@ def release(request, pk):
         if first_release:
             locked.results_released_at = timezone.now()
             locked.save(update_fields=["results_released_at"])
-            student_ids = list(locked.attempts.values_list("student_id", flat=True))
-            transaction.on_commit(lambda: [send_results_released.delay(locked.pk, sid) for sid in student_ids])
+            for attempt in locked.attempts.select_related("student"):
+                send_results_released(locked, attempt.student)
     if first_release:
         record_event("results_released", actor=request.user, target=assessment)
         messages.success(request, "Results released. Students have been emailed.")

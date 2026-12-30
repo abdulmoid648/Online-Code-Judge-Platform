@@ -1,7 +1,6 @@
 import csv
 import io
 import logging
-import smtplib
 from functools import wraps
 
 from django.conf import settings
@@ -9,7 +8,6 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.views import PasswordResetConfirmView, redirect_to_login
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.http import HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import redirect, render
@@ -19,6 +17,7 @@ from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_de
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.audit import record_event
+from accounts.emails import queue_email
 from accounts.forms import AccountSetPasswordForm, LoginForm, RegistrationForm
 from accounts.models import User
 from accounts.security import login_is_rate_limited
@@ -35,13 +34,8 @@ def _send_verification_email(request, user, *, invitation=False):
     verification_url = request.build_absolute_uri(reverse(route, kwargs={"uidb64": uid, "token": token}))
     subject = "Activate your Code Judge account" if invitation else "Verify your Code Judge email"
     body = f"Open this link to {'set your password and activate' if invitation else 'verify'} your account:\n\n{verification_url}\n"
-    try:
-        send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
-        return True
-    except (OSError, smtplib.SMTPException):
-        logger.exception("Could not send account verification email")
-        record_event("verification_email_failed", target=user, details={"invitation": invitation})
-        return False
+    # Sent by the worker with retries; a mail problem never blocks the sign-up or the import.
+    queue_email("invitation" if invitation else "verification", user.email, subject, body)
 
 
 @require_http_methods(["GET", "POST"])
