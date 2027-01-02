@@ -9,7 +9,7 @@ from django.test import TestCase
 class StaticFileTests(TestCase):
     def test_every_file_a_page_links_to_is_served_with_debug_off(self):
         self.assertFalse(settings.DEBUG)
-        for page in ("/accounts/login/", "/admin/login/"):
+        for page in ("/accounts/login/", "/admin/login/", "/no-such-page/"):
             links = re.findall(r'(?:href|src)="(/static/[^"]+)"', self.client.get(page).content.decode())
             self.assertTrue(links, page)
             for link in links:
@@ -26,6 +26,7 @@ class StaticFileTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertTrue(response["Content-Type"].startswith(content_type), response["Content-Type"])
                 self.assertEqual(response["X-Content-Type-Options"], "nosniff")
+                self.assertIn("default-src 'self'", response["Content-Security-Policy"])
 
     def test_nothing_outside_the_static_folders_is_served(self):
         for path in ("config/settings.py", "../config/settings.py", "%2e%2e/%2e%2e/config/settings.py", "ocj/",
