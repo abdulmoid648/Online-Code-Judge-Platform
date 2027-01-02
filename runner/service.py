@@ -227,7 +227,7 @@ def execute(body):
                  "output_limit_bytes": OUTPUT_LIMIT_BYTES},
                 artifact, stdin.encode(), stdout_cap=OUTPUT_LIMIT_BYTES + OUTPUT_BACKSTOP_BYTES,
                 memory_mb=memory_limit_mb + LAUNCHER_OVERHEAD_MB,
-                wall_s=max(2 * time_limit_ms, time_limit_ms + 1000) / 1000,
+                wall_s=max(2 * time_limit_ms, time_limit_ms + 5000) / 1000,  # the same as in sandbox/launch.py
             )
         return run_facts(container)
 

@@ -102,7 +102,9 @@ def forward_capped(stream, cap, exceeded, kill):
 
 def run_limited(command, *, time_limit_ms, memory_limit_mb, stdin, stdout, extra_env=None, output_cap=None):
     cpu_seconds = math.ceil(time_limit_ms / 1000) + 1
-    wall_seconds = max(2 * time_limit_ms, time_limit_ms + 1000) / 1000
+    # CPU time is the real limit. This cut-off in real time only stops programs that sleep or hang, so it leaves
+    # room for a busy machine: with 1 s instead of 5 s, correct code was stopped while it waited for the disk or a CPU.
+    wall_seconds = max(2 * time_limit_ms, time_limit_ms + 5000) / 1000
 
     def limits():
         os.setsid()
