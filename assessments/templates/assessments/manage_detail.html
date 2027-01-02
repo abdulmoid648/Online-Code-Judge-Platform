@@ -26,7 +26,7 @@
 <div class="grid">
   <section class="card">
     <h2>Problems</h2>
-    {% if problems %}<ul class="rows">{% for problem in problems %}<li><div><span class="mono muted">{{ forloop.counter }}.</span> <a href="{% url 'problems:detail' problem.pk %}">{{ problem.title }}</a><span class="sub">{{ problem.marks }} marks</span></div>{% if problem.status != "published" %}{% include "partials/problem_status.html" with status=problem.status %}{% endif %}</li>{% endfor %}</ul>{% else %}<p class="empty">No problems selected.</p>{% endif %}
+    {% if problems %}<ul class="rows">{% for problem in problems %}<li><div><span class="mono muted">{{ forloop.counter }}.</span> {% if user.role == "admin" or problem.created_by_id == user.pk %}<a href="{% url 'problems:detail' problem.pk %}">{{ problem.title }}</a>{% else %}{{ problem.title }}{% endif %}<span class="sub">{{ problem.marks }} marks</span></div>{% if problem.status != "published" %}{% include "partials/problem_status.html" with status=problem.status %}{% endif %}</li>{% endfor %}</ul>{% else %}<p class="empty">No problems selected.</p>{% endif %}
   </section>
   <section class="card">
     <h2>Assigned students ({{ assigned|length }})</h2>
