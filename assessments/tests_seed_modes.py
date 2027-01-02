@@ -76,7 +76,8 @@ class EssentialsSeedTests(TestCase):
         self.seed()
         self.assertEqual(counts(), first)
 
-    def test_falls_back_to_the_demo_admin_settings(self):
+    @override_settings(DEBUG=True)
+    def test_falls_back_to_the_demo_admin_settings_on_a_local_stack(self):
         for key in ("ADMIN_EMAIL", "ADMIN_PASSWORD"):
             os.environ[key] = ""  # as in .env.example
         os.environ.update(DEMO_ADMIN_EMAIL="demo-admin@judge.local", DEMO_ADMIN_PASSWORD="Demo-Fallback-Pass-5512")
@@ -88,6 +89,19 @@ class EssentialsSeedTests(TestCase):
         with self.assertRaisesMessage(CommandError, "Set ADMIN_PASSWORD"):
             self.seed()
         self.assertEqual(counts(), {"users": 0, "problems": 0, "tests": 0, "submissions": 0})
+
+    def test_production_never_falls_back_to_the_published_demo_password(self):
+        os.environ["ADMIN_PASSWORD"] = ""  # a copy of .env.example with only DEBUG changed
+        os.environ["DEMO_ADMIN_PASSWORD"] = "Demo-Fallback-Pass-5512"
+        with self.assertRaisesMessage(CommandError, "Set ADMIN_PASSWORD"):
+            self.seed()
+        self.assertEqual(counts(), {"users": 0, "problems": 0, "tests": 0, "submissions": 0})
+
+    def test_production_refuses_a_demo_password_as_the_admin_password(self):
+        os.environ["DEMO_STUDENT_PASSWORD"] = os.environ["ADMIN_PASSWORD"]
+        with self.assertRaisesMessage(CommandError, "same as a demo password"):
+            self.seed()
+        self.assertEqual(User.objects.count(), 0)
 
     def test_refuses_a_weak_password(self):
         os.environ["ADMIN_PASSWORD"] = "12345"

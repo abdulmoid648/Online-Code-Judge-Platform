@@ -5,7 +5,8 @@ Two modes. Demo accounts are created only when --demo is given (PBL 5.6):
     docker compose exec web python manage.py seed
         Only what a real deployment needs: one administrator (ADMIN_EMAIL / ADMIN_PASSWORD) and the
         problem bank, owned by that administrator. No demo accounts, test or submissions, so it also
-        runs with DEBUG=False. Refused if no administrator password is set.
+        runs with DEBUG=False. Refused if no administrator password is set. With DEBUG=False the demo
+        passwords are never used: ADMIN_PASSWORD must be set, and must not be one of them.
 
     docker compose exec web python manage.py seed --demo
         The full demo: the administrator (DEMO_ADMIN_*), two judges, ten students, the problem bank,
@@ -35,6 +36,7 @@ from submissions.models import Submission
 User = get_user_model()
 DEMO_TEST_CODE = "DEMO2026"
 SEED_TAG = "seed:"
+DEMO_PASSWORDS = ("DEMO_ADMIN_PASSWORD", "DEMO_TEACHER_PASSWORD", "DEMO_STUDENT_PASSWORD")
 
 SAMPLE_SUBMISSIONS = [
     # (student index, problem slug, language, code, what it demonstrates)
@@ -68,8 +70,7 @@ class Command(BaseCommand):
                 raise CommandError("--no-samples only applies with --demo.")
             self.essentials()
             return
-        passwords = {key: os.getenv(key, "") for key in ("DEMO_ADMIN_PASSWORD", "DEMO_TEACHER_PASSWORD",
-                                                          "DEMO_STUDENT_PASSWORD")}
+        passwords = {key: os.getenv(key, "") for key in DEMO_PASSWORDS}
         missing = [key for key, value in passwords.items() if not value]
         if missing:
             raise CommandError(f"Set {', '.join(missing)} in .env (see .env.example) before seeding.")
@@ -98,9 +99,14 @@ class Command(BaseCommand):
 
     def essentials(self):
         email = os.getenv("ADMIN_EMAIL") or os.getenv("DEMO_ADMIN_EMAIL") or "admin@judge.local"
-        password = os.getenv("ADMIN_PASSWORD") or os.getenv("DEMO_ADMIN_PASSWORD", "")
+        password = os.getenv("ADMIN_PASSWORD", "")
+        # The demo passwords are published in .env.example, so they are only ever used on a local stack.
+        if not password and settings.DEBUG:
+            password = os.getenv("DEMO_ADMIN_PASSWORD", "")
         if not password:
             raise CommandError("Set ADMIN_PASSWORD in .env (see .env.example) before seeding.")
+        if not settings.DEBUG and password in {os.getenv(key) for key in DEMO_PASSWORDS}:
+            raise CommandError("ADMIN_PASSWORD is the same as a demo password, which is public. Choose another.")
         existing = User.objects.filter(email=email).first()
         if existing is not None and not existing.is_superuser:
             raise CommandError(f"{email} already exists and is not an administrator; choose another ADMIN_EMAIL.")
