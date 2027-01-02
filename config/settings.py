@@ -27,6 +27,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # serves /static/ when DEBUG is False too
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -65,6 +66,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 TIME_ZONE = os.getenv("TIME_ZONE", "Asia/Karachi")
 USE_TZ = True
 STATIC_URL = "static/"
+# Serve the files straight from the apps, so no collectstatic step can be forgotten.
+WHITENOISE_USE_FINDERS = True
 TESTING = len(sys.argv) > 1 and sys.argv[1] == "test"
 
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://redis:6379/0")
