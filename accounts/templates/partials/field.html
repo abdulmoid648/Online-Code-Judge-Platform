@@ -1,0 +1,6 @@
+{# One form field with its label, help and errors. Pass field=<a bound field>. Names and ids stay Django's own. #}
+{% if field.is_hidden %}{{ field }}
+{% elif field.widget_type == "checkbox" %}<div class="field field-check"><label class="check" for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>{% if field.help_text %}<span class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</span>{% endif %}{{ field.errors }}</div>
+{% elif field.use_fieldset %}<fieldset class="field choices"{% if field.help_text %} aria-describedby="{{ field.auto_id }}_helptext"{% endif %}><legend>{{ field.label }}</legend>{% if field.field.choices|length %}{{ field }}{% else %}<p class="empty">Nothing to choose from yet.</p>{% endif %}{% if field.help_text %}<span class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</span>{% endif %}{{ field.errors }}</fieldset>
+{% else %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}{{ field.errors }}</div>
+{% endif %}

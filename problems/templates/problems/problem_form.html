@@ -1,17 +1,47 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>{{ title }}</h1>
-  {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Save problem</button>
-  </form>
-  <p><a href="{% url 'problems:list' %}">Back to problem bank</a></p>
-</main>
-</body>
-</html>
+{% extends "base.html" %}{% load static %}
+{% block title %}{% if form.errors %}Error: {% endif %}{{ title }}{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block head_scripts %}<script src="{% static 'problems/preview.js' %}" defer></script>{% endblock %}
+{% block crumbs %}<li><a href="{% url 'problems:list' %}">Problem bank</a></li>{% if problem %}<li><a href="{% url 'problems:detail' problem.pk %}">{{ problem.title }}</a></li>{% endif %}<li aria-current="page">{{ title }}</li>{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>{{ title }}</h1></div></header>
+{% include "partials/form_errors.html" %}
+<form method="post" data-preview-url="{% url 'problems:preview' %}">
+  {% csrf_token %}
+  <section class="card"><h2>Statement</h2>
+    {% include "partials/field.html" with field=form.title %}
+    {% include "partials/field.html" with field=form.statement %}
+    <div class="field"><button type="button" class="btn-secondary btn-small" id="preview-button" hidden>Preview the statement</button><div id="preview" class="prose" aria-live="polite"></div></div>
+    {% include "partials/field.html" with field=form.input_format %}
+    {% include "partials/field.html" with field=form.output_format %}
+    {% include "partials/field.html" with field=form.constraints %}
+  </section>
+  <section class="card"><h2>Classification, limits and marks</h2><div class="fields">
+    {% include "partials/field.html" with field=form.difficulty %}
+    {% include "partials/field.html" with field=form.tags %}
+    {% include "partials/field.html" with field=form.time_limit_ms %}
+    {% include "partials/field.html" with field=form.memory_limit_mb %}
+    {% include "partials/field.html" with field=form.marks %}
+  </div></section>
+  <section class="card"><h2>Reference solution</h2>
+    {% include "partials/field.html" with field=form.reference_language %}
+    {% include "partials/field.html" with field=form.reference_solution %}
+  </section>
+  <section class="card"><h2>Judging</h2><div class="fields">
+    {% include "partials/field.html" with field=form.comparison_mode %}
+    {% include "partials/field.html" with field=form.float_tolerance %}
+  </div>
+    {% include "partials/field.html" with field=form.score_public_cases %}
+    {% include "partials/field.html" with field=form.stop_at_first_failure %}
+  </section>
+  <section class="card ai"><div class="card-head"><h2>AI judge</h2></div>
+    {% include "partials/field.html" with field=form.ai_weight_percent %}
+    {% include "partials/field.html" with field=form.marking_notes %}
+  </section>
+  <section class="card"><h2>Starter code</h2>
+    <p class="muted">What students see in the editor first. Leave a language empty to give them a blank file.</p>
+    {% for field in form.starter_fields %}<details name="starter"{% if field.errors or forloop.first %} open{% endif %}><summary>{{ field.label }}</summary>{% include "partials/field.html" %}</details>{% endfor %}
+  </section>
+  <div class="form-actions"><button type="submit">Save problem</button><a class="btn btn-secondary" href="{% if problem %}{% url 'problems:detail' problem.pk %}{% else %}{% url 'problems:list' %}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}

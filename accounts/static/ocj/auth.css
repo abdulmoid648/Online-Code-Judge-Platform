@@ -1,0 +1,69 @@
+/* The centred card used by every public account page (sign in, register, reset, verify) and by the
+   administrator sign-in page. Everything shared with the rest of the site is in app.css. */
+.auth {
+  position: relative; display: grid; flex: 1; place-items: center; width: 100%; padding: 2.5rem 1.5rem;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 40%, var(--ocj-glow), transparent),
+    radial-gradient(circle, var(--ocj-dot) 1px, transparent 1.5px) 0 0 / 22px 22px;
+}
+.auth .card { width: 100%; max-width: 430px; margin: 0; padding: 2rem; }
+.auth .card > h1 { margin: 0 0 1.5rem; font-size: 1.5rem; }
+.auth .subtitle { margin: -1.1rem 0 1.5rem; color: var(--ocj-muted); }
+.auth .state-icon { width: 40px; height: 40px; margin-bottom: 1rem; padding: 9px; color: var(--ocj-primary-text); background: var(--ocj-primary-soft); border-radius: 10px; }
+.auth .state-icon.ok { color: var(--ocj-success-text); background: var(--ocj-success-bg); }
+.auth .state-icon.bad { color: var(--ocj-danger-text); background: var(--ocj-danger-bg); }
+
+.auth .field { margin-bottom: 1.1rem; }
+.auth .field input:not([type=checkbox]) { max-width: none; height: 44px; font-size: 1rem; }
+.auth .field .helptext ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+.control { position: relative; }
+.control > .icon { position: absolute; left: .8rem; top: 50%; translate: 0 -50%; color: var(--ocj-muted); pointer-events: none; }
+.auth .control input { padding-left: 2.5rem; }
+.auth .control-password input { padding-right: 3rem; }
+/* Browsers repaint autofilled inputs; keep them in the theme. */
+.auth input:autofill { -webkit-text-fill-color: var(--ocj-text); box-shadow: inset 0 0 0 40px var(--ocj-surface); }
+.auth input:autofill:focus { box-shadow: inset 0 0 0 40px var(--ocj-surface), 0 0 0 3px var(--ocj-focus-ring); }
+
+.icon-button {
+  position: absolute; right: 4px; top: 4px; display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0;
+  color: var(--ocj-muted); background: transparent; border: 1px solid transparent;
+}
+.icon-button:hover { color: var(--ocj-text); background: var(--ocj-bg); }
+.icon-button .icon-hide, .icon-button[aria-pressed="true"] .icon-show { display: none; }
+.icon-button[aria-pressed="true"] .icon-hide { display: block; }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1.35rem; font-size: .9rem; }
+.auth .check input {
+  appearance: none; display: grid; place-items: center; width: 18px; height: 18px; cursor: pointer;
+  background: var(--ocj-surface); border: 1px solid var(--ocj-control-border); border-radius: 5px;
+}
+.auth .check input:checked { background: var(--ocj-primary-solid); border-color: var(--ocj-primary); }
+.auth .check input:checked::before {
+  content: ""; width: 5px; height: 9px; margin-top: -2px; rotate: 45deg;
+  border: solid var(--ocj-on-primary); border-width: 0 2px 2px 0;
+}
+
+.submit { width: 100%; min-height: 46px; font-size: .97rem; }
+.submit:disabled { color: var(--ocj-on-primary); background: var(--ocj-primary-solid); border-color: transparent; cursor: progress; }
+.spinner { display: none; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; border-radius: 50%; }
+.submit[aria-busy="true"] .spinner { display: block; animation: spin .7s linear infinite; }
+@keyframes spin { to { rotate: 1turn; } }
+
+.new-account { margin: 1.35rem 0 0; text-align: center; font-size: .9rem; }
+.divider { height: 1px; margin: 1.35rem 0 0; border: 0; background: var(--ocj-border); }
+.admin-link {
+  display: flex; align-items: center; gap: .65rem; margin-top: 1.35rem; padding: .7rem .85rem;
+  color: var(--ocj-text); font-size: .9rem; font-weight: 550; text-decoration: none;
+  background: var(--ocj-bg); border: 1px solid var(--ocj-border); border-radius: var(--ocj-radius-control);
+}
+.admin-link .arrow { margin-left: auto; color: var(--ocj-muted); }
+.admin-link:hover { border-color: var(--ocj-control-border); }
+
+@media (max-width: 560px) {
+  .auth { place-items: start center; padding: 1.25rem .75rem 2rem; }
+  .auth .card { padding: 1.5rem 1.25rem; }
+}
+@media (forced-colors: active) {
+  .auth .check input { appearance: auto; }
+  .auth .check input:checked::before { content: none; }
+}

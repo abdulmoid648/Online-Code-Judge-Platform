@@ -1,15 +1,12 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Activate account</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Activate your student account</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Set password and activate</button>
-  </form>
-</main>
-</body>
-</html>
+{% extends "base_auth.html" %}
+{% block title %}{% if form.errors %}Error: {% endif %}Activate account{% endblock %}
+{% block card %}
+<h1>Activate your student account</h1>
+<p class="subtitle">Choose a password to finish setting up your account.</p>
+{% include "partials/form_errors.html" %}
+<form method="post">
+  {% csrf_token %}
+  {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+  <button type="submit" class="submit">Set password and activate</button>
+</form>
+{% endblock %}

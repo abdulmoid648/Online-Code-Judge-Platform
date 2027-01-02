@@ -67,7 +67,8 @@ def sandbox_command(name, *, memory_mb, wall_s):
         "--network", "none",
         "--user", "65534:65534",
         "--read-only",
-        "--tmpfs", "/tmp:rw,exec,nosuid,nodev,size=64m,mode=1777",
+        # Bandit B108 accepted: a fresh tmpfs per sandbox container, not a shared host directory.
+        "--tmpfs", "/tmp:rw,exec,nosuid,nodev,size=64m,mode=1777",  # nosec B108
         "--workdir", "/tmp",
         "--memory", f"{memory_mb}m", "--memory-swap", f"{memory_mb}m",
         "--pids-limit", "64",
@@ -220,14 +221,15 @@ def execute(body):
     artifact = compiled.stdout if language == "cpp" else source
 
     def one_run(stdin):
+        data = stdin.encode()
         with run_slots:
             container = run_container(
-                {"mode": "run", "language": language, "artifact_len": len(artifact),
+                {"mode": "run", "language": language, "artifact_len": len(artifact), "stdin_len": len(data),
                  "time_limit_ms": time_limit_ms, "memory_limit_mb": memory_limit_mb,
                  "output_limit_bytes": OUTPUT_LIMIT_BYTES},
-                artifact, stdin.encode(), stdout_cap=OUTPUT_LIMIT_BYTES + OUTPUT_BACKSTOP_BYTES,
+                artifact, data, stdout_cap=OUTPUT_LIMIT_BYTES + OUTPUT_BACKSTOP_BYTES,
                 memory_mb=memory_limit_mb + LAUNCHER_OVERHEAD_MB,
-                wall_s=max(2 * time_limit_ms, time_limit_ms + 1000) / 1000,
+                wall_s=max(2 * time_limit_ms, time_limit_ms + 5000) / 1000,  # the same as in sandbox/launch.py
             )
         return run_facts(container)
 
@@ -334,7 +336,8 @@ def main():
         sys.exit(1)
     LOG.info("removed %s leftover sandbox containers at startup", reap(0))
     threading.Thread(target=reaper_loop, daemon=True).start()
-    server = ThreadingHTTPServer(("0.0.0.0", 8080), Handler)
+    # Bandit B104 accepted: inside the runner container. Compose publishes no port; only the internal network gets in.
+    server = ThreadingHTTPServer(("0.0.0.0", 8080), Handler)  # nosec B104
     server.daemon_threads = True
     LOG.info("runner listening on :8080 (image %s, %s parallel runs)", IMAGE, MAX_PARALLEL)
     server.serve_forever()

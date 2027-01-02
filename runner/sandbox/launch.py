@@ -1,8 +1,9 @@
 """Sandbox launcher. Runs as an unprivileged user inside a fresh, network-less, read-only container.
 
 Protocol on stdin:  one JSON header line, then exactly ``artifact_len`` bytes of source/binary,
-then (run mode only) the program's standard input, which is passed straight through to the
-program and is never written to any file.
+then (run mode only) exactly ``stdin_len`` bytes of test input. All of it is read before the program
+and its clock start, so a slow Docker connection never uses up the program's time. The program gets it
+through a pipe; it is never written to any file.
 
 Output: the program's stdout is forwarded to the container's stdout up to ``output_limit_bytes``;
 past that the program's process group is killed. The launcher writes one trailer line to
@@ -20,7 +21,8 @@ import threading
 import time
 
 TRAILER_MARK = "@@OCJP-TRAILER@@"
-WORKDIR = "/tmp"
+# Bandit B108 accepted: a private tmpfs inside a fresh, single-use sandbox container.
+WORKDIR = "/tmp"  # nosec B108
 STDERR_CAP = 8192
 COMPILE_OUTPUT_CAP = 8192
 
@@ -100,9 +102,23 @@ def forward_capped(stream, cap, exceeded, kill):
     out.flush()
 
 
+def feed(fd, data):
+    """Write the test input to the program's stdin and close it. The program may exit or stop reading early."""
+    try:
+        with os.fdopen(fd, "wb", buffering=0) as pipe:
+            view = memoryview(data)
+            while view:
+                view = view[pipe.write(view):]
+    except OSError:
+        pass
+
+
 def run_limited(command, *, time_limit_ms, memory_limit_mb, stdin, stdout, extra_env=None, output_cap=None):
+    """``stdin`` is the program's whole input as bytes, or a file descriptor or subprocess constant."""
     cpu_seconds = math.ceil(time_limit_ms / 1000) + 1
-    wall_seconds = max(2 * time_limit_ms, time_limit_ms + 1000) / 1000
+    # CPU time is the real limit. This cut-off in real time only stops programs that sleep or hang, so it leaves
+    # room for a busy machine: with 1 s instead of 5 s, correct code was stopped while it waited for the disk or a CPU.
+    wall_seconds = max(2 * time_limit_ms, time_limit_ms + 5000) / 1000
 
     def limits():
         os.setsid()
@@ -116,11 +132,15 @@ def run_limited(command, *, time_limit_ms, memory_limit_mb, stdin, stdout, extra
     oom_before = oom_kill_count()
     started = time.monotonic()
     capped = output_cap is not None
+    source = subprocess.PIPE if isinstance(stdin, bytes) else stdin
     proc = subprocess.Popen(
-        command, stdin=stdin, stdout=subprocess.PIPE if capped else stdout, stderr=subprocess.PIPE,
+        command, stdin=source, stdout=subprocess.PIPE if capped else stdout, stderr=subprocess.PIPE,
         # Safe here: the launcher starts its helper threads only after this fork.
         cwd=WORKDIR, env=env, preexec_fn=limits,  # noqa: PLW1509
     )
+    if isinstance(stdin, bytes):
+        threading.Thread(target=feed, args=(os.dup(proc.stdin.fileno()), stdin), daemon=True).start()
+        proc.stdin.close()
     stderr_chunks = []
     reader = threading.Thread(target=drain, args=(proc.stderr, stderr_chunks, STDERR_CAP), daemon=True)
     reader.start()
@@ -227,9 +247,11 @@ def main():
     with open(path, "wb") as handle:
         handle.write(artifact)
     os.chmod(path, 0o700)
-    # stdin (fd 0) now holds only the test input; hand it to the program untouched.
+    # Read by length, not to end-of-file: Docker can be late to close the connection, and a program that reads
+    # until its input ends would wait for that while its clock runs.
+    test_input = read_exact(int(header["stdin_len"]))
     result = run_limited(
-        command, time_limit_ms=time_limit_ms, memory_limit_mb=memory_limit_mb, stdin=0, stdout=1,
+        command, time_limit_ms=time_limit_ms, memory_limit_mb=memory_limit_mb, stdin=test_input, stdout=1,
         output_cap=int(header["output_limit_bytes"]),
     )
     result["stderr"] = result["stderr"][-4096:]

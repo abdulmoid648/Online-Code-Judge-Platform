@@ -1,0 +1,30 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block meta %}{% endblock %}
+  <title>{% block title %}Online Code Judge{% endblock %} | CodeJudge</title>
+  <link rel="stylesheet" href="{% static 'ocj/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'ocj/app.css' %}">
+  {% block styles %}{% endblock %}
+  {# Not deferred: it sets the theme before the page is drawn, so it never flashes. #}
+  <script src="{% static 'ocj/theme.js' %}"></script>
+  <script src="{% static 'ocj/confirm.js' %}" defer></script>
+  {% block head_scripts %}{% endblock %}
+  {% include "partials/favicon.html" %}
+</head>
+<body{% block body_attrs %}{% endblock %}>
+<a class="skip-link" href="#main">Skip to the content</a>
+{% include "partials/icons.html" %}
+{% block topbar %}{% include "partials/topbar.html" %}{% endblock %}
+{% block page %}
+<nav class="subnav" aria-label="Breadcrumb"><ol>{% block crumbs %}{% endblock %}</ol></nav>
+<main id="main" class="page {% block page_class %}{% endblock %}">
+  {% include "partials/messages.html" %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

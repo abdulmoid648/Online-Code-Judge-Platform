@@ -1,0 +1,10 @@
+<div class="table-wrap"><table class="distribution">
+  <caption>{{ caption }}</caption>
+  <thead><tr><th scope="col">Score band</th><th scope="col">Students</th><th scope="col" aria-label="Bar"></th></tr></thead>
+  <tbody>
+  {% for band in bands %}
+    <tr><th scope="row" class="mono">{{ band.label }}</th><td class="num">{{ band.count }}</td>
+      <td class="bar-cell"><progress max="100" value="{{ band.width }}" title="{{ band.label }}: {{ band.count }} student{{ band.count|pluralize }}" aria-hidden="true"></progress></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>

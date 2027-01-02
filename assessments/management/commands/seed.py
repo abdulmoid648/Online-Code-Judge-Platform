@@ -1,8 +1,19 @@
-"""Seed demo data. Safe to run any number of times: everything is looked up by a natural key.
+"""Seed the database. Safe to run any number of times: everything is looked up by a natural key.
+
+Two modes. Demo accounts are created only when --demo is given (PBL 5.6):
 
     docker compose exec web python manage.py seed
+        Only what a real deployment needs: one administrator (ADMIN_EMAIL / ADMIN_PASSWORD) and the
+        problem bank, owned by that administrator. No demo accounts, test or submissions, so it also
+        runs with DEBUG=False. Refused if no administrator password is set. With DEBUG=False the demo
+        passwords are never used: ADMIN_PASSWORD must be set, and must not be one of them.
 
-Passwords come from the environment (DEMO_* in .env.example). They are demo-only values.
+    docker compose exec web python manage.py seed --demo
+        The full demo: the administrator (DEMO_ADMIN_*), two judges, ten students, the problem bank,
+        a test that is open now and sample submissions. Refused with DEBUG=False unless
+        DEMO_ALLOW_SEED=true.
+
+Passwords come from the environment (see .env.example). The DEMO_* values are demo-only.
 """
 
 import os
@@ -10,6 +21,8 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -23,6 +36,7 @@ from submissions.models import Submission
 User = get_user_model()
 DEMO_TEST_CODE = "DEMO2026"
 SEED_TAG = "seed:"
+DEMO_PASSWORDS = ("DEMO_ADMIN_PASSWORD", "DEMO_TEACHER_PASSWORD", "DEMO_STUDENT_PASSWORD")
 
 SAMPLE_SUBMISSIONS = [
     # (student index, problem slug, language, code, what it demonstrates)
@@ -42,14 +56,21 @@ SAMPLE_SUBMISSIONS = [
 
 
 class Command(BaseCommand):
-    help = "Create demo accounts, problems, a ready test and sample submissions (idempotent)."
+    help = ("Create the administrator and the problem bank, or with --demo also demo accounts, a ready test "
+            "and sample submissions (idempotent).")
 
     def add_arguments(self, parser):
-        parser.add_argument("--no-samples", action="store_true", help="Skip the sample submissions.")
+        parser.add_argument("--demo", action="store_true",
+                            help="Also create demo judges and students, a ready test and sample submissions.")
+        parser.add_argument("--no-samples", action="store_true", help="With --demo: skip the sample submissions.")
 
     def handle(self, *args, **options):
-        passwords = {key: os.getenv(key, "") for key in ("DEMO_ADMIN_PASSWORD", "DEMO_TEACHER_PASSWORD",
-                                                          "DEMO_STUDENT_PASSWORD")}
+        if not options["demo"]:
+            if options["no_samples"]:
+                raise CommandError("--no-samples only applies with --demo.")
+            self.essentials()
+            return
+        passwords = {key: os.getenv(key, "") for key in DEMO_PASSWORDS}
         missing = [key for key, value in passwords.items() if not value]
         if missing:
             raise CommandError(f"Set {', '.join(missing)} in .env (see .env.example) before seeding.")
@@ -75,6 +96,31 @@ class Command(BaseCommand):
                                                                                                     strict=True)})
             self.stdout.write(f"Sample submissions: {created} new (queued for judging by the worker)")
         self.stdout.write(self.style.SUCCESS("Seed complete. Run it again at any time; nothing is duplicated."))
+
+    def essentials(self):
+        email = os.getenv("ADMIN_EMAIL") or os.getenv("DEMO_ADMIN_EMAIL") or "admin@judge.local"
+        password = os.getenv("ADMIN_PASSWORD", "")
+        # The demo passwords are published in .env.example, so they are only ever used on a local stack.
+        if not password and settings.DEBUG:
+            password = os.getenv("DEMO_ADMIN_PASSWORD", "")
+        if not password:
+            raise CommandError("Set ADMIN_PASSWORD in .env (see .env.example) before seeding.")
+        if not settings.DEBUG and password in {os.getenv(key) for key in DEMO_PASSWORDS}:
+            raise CommandError("ADMIN_PASSWORD is the same as a demo password, which is public. Choose another.")
+        existing = User.objects.filter(email=email).first()
+        if existing is not None and not existing.is_superuser:
+            raise CommandError(f"{email} already exists and is not an administrator; choose another ADMIN_EMAIL.")
+        if existing is None:
+            try:
+                validate_password(password, User(email=email))
+            except ValidationError as exc:
+                raise CommandError("ADMIN_PASSWORD is too weak: " + " ".join(exc.messages)) from exc
+        admin = self.user(email, password, "admin", superuser=True)
+        problems = [self.problem(spec, admin) for spec in PROBLEMS]
+        published = sum(problem.status == Problem.Status.PUBLISHED for problem in problems)
+        self.stdout.write(f"Administrator: {admin.email}")
+        self.stdout.write(f"Problems: {len(problems)} ({published} published through the sandbox check)")
+        self.stdout.write(self.style.SUCCESS("Essentials seeded. No demo accounts, tests or submissions were made."))
 
     def user(self, email, password, role, superuser=False, first_name=""):
         user = User.objects.filter(email=email).first()

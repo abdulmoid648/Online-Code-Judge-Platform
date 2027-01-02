@@ -3,6 +3,7 @@
 ``test_every_url_is_covered`` fails when a URL is added without deciding who may open it.
 """
 
+import re
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -29,6 +30,7 @@ APPS = (accounts_urls, aijudge_urls, assessments_urls, problems_urls, submission
 STAFF = {
     "problems:list": ("get", ()), "problems:create": ("get", ()),
     "assessments:manage_list": ("get", ()), "assessments:manage_create": ("get", ()),
+    "problems:preview": ("post", ()),
 }
 OWNER = {
     "problems:detail": ("get", ("problem",)), "problems:edit": ("get", ("problem",)),
@@ -39,6 +41,10 @@ OWNER = {
     "assessments:manage_detail": ("get", ("assessment",)), "assessments:manage_edit": ("get", ("assessment",)),
     "submissions:assessment_list": ("get", ("assessment",)), "submissions:results": ("get", ("assessment",)),
     "submissions:similarity": ("get", ("assessment",)), "submissions:release": ("post", ("assessment",)),
+    # Students may open the leaderboard only after release (see submissions/tests_leaderboard.py).
+    "submissions:leaderboard": ("get", ("assessment",)),
+    "submissions:results_csv": ("get", ("assessment",)), "submissions:analytics": ("get", ("assessment",)),
+    "submissions:drafts": ("get", ("assessment",)),
     "submissions:rejudge_problem": ("post", ("assessment", "problem")),
     "submissions:detail": ("get", ("submission",)), "submissions:rejudge": ("post", ("submission",)),
     "submissions:override": ("post", ("submission",)),
@@ -55,10 +61,11 @@ OWN_ATTEMPT = {
     "assessments:api_events": ("post", ("attempt", "problem")), "assessments:api_run": ("post", ("attempt", "problem")),
     "assessments:api_submit": ("post", ("attempt", "problem")),
     "assessments:api_submissions": ("get", ("attempt", "problem")),
-    "assessments:api_submission": ("get", ("submission",)),
+    "assessments:api_submission": ("get", ("submission",)), "assessments:submission": ("get", ("submission",)),
 }
 ADMIN = {
     "accounts:admin_portal": ("get", ()), "accounts:import_students": ("get", ()), "submissions:queue": ("get", ()),
+    "accounts:platform_settings": ("get", ()), "accounts:send_test_email": ("post", ()),
 }
 # Teachers only: an admin has a separate portal.
 TEACHER = {"accounts:teacher_portal": ("get", ())}
@@ -121,6 +128,31 @@ class EveryUrlAccessTests(TestCase):
                 self.assertEqual(response.status_code, 302)
                 self.assertTrue(response.url.startswith(reverse("accounts:login")), response.url)
 
+    def test_every_page_of_every_role_wears_the_shared_design(self):
+        """Tokens, icon, logo and one main heading on each page; the Admin pill only for administrators."""
+        roles = ((self.owner, STAFF | OWNER | TEACHER), (self.admin, STAFF | OWNER | ADMIN),
+                 (self.student, STUDENT | OWN_ATTEMPT))
+        pages = 0
+        for user, urls in roles:
+            self.client.force_login(user)
+            for name, (method, arguments) in (urls | {"accounts:dashboard": ("get", ())}).items():
+                if method != "get":
+                    continue
+                url = reverse(name, args=[self.objects[argument].pk for argument in arguments])
+                response = self.client.get(url, follow=True)
+                if not response["Content-Type"].startswith("text/html"):
+                    continue
+                pages += 1
+                with self.subTest(url=name, user=user.email):
+                    html = response.content.decode()
+                    for part in ("ocj/tokens.css", 'rel="icon"', "M16 1.4", 'class="theme-switch"'):
+                        self.assertIn(part, html)
+                    self.assertEqual(html.count("<h1"), 1)
+                    self.assertNotIn(" style=", html)
+                    self.assertEqual(re.findall(r'(?:src|href)="/static/[^"?]+"', html), [])  # all carry a version
+                    self.assertEqual('class="role-pill admin"' in html, user == self.admin)
+        self.assertGreater(pages, 40)
+
     def test_students_cannot_open_staff_or_admin_urls(self):
         self.assert_all(STAFF | OWNER | ADMIN | TEACHER, self.student, 403)
 
@@ -153,7 +185,7 @@ class EveryUrlAccessTests(TestCase):
     def test_owner_and_admin_can_open_every_page(self):
         pages = {name: page for name, page in (STAFF | OWNER).items() if page[0] == "get"}
         self.assert_all(pages, self.owner, 200)
-        self.assert_all(pages | ADMIN, self.admin, 200)
+        self.assert_all(pages | {name: page for name, page in ADMIN.items() if page[0] == "get"}, self.admin, 200)
 
     def test_admin_sees_every_test_and_every_students_code(self):
         self.client.force_login(self.admin)

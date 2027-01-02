@@ -1,0 +1,2 @@
+{# The signed-in role: burgundy with a globe for the administrator, quiet for everyone else. Pass role= and label=. #}
+{% if role == "admin" %}<span class="role-pill admin"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-globe"/></svg>Admin</span>{% else %}<span class="role-pill">{{ label }}</span>{% endif %}

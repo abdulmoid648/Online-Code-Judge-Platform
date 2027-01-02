@@ -1,25 +1,35 @@
+{% url 'accounts:login' as login_url %}{% url 'accounts:dashboard' as account_url %}
 <header class="topbar">
-  <a class="brand" href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'accounts:login' %}{% endif %}">Code<span>Judge</span></a>
+  {% if user.is_authenticated %}{% include "partials/brand.html" with href=account_url %}{% else %}{% include "partials/brand.html" with href=login_url %}{% endif %}
+  {% with page=request.resolver_match.view_name area=request.resolver_match.app_name %}
   {% if user.is_authenticated %}
-  <nav>
+  {% include "partials/role_pill.html" with role=user.role label=user.get_role_display %}
+  <nav aria-label="Main">
     {% if user.role == "admin" %}
-      <a href="{% url 'accounts:admin_portal' %}">Administration</a>
-      <a href="{% url 'submissions:queue' %}">Queue</a>
-      <a href="{% url 'problems:list' %}">Problems</a>
-      <a href="{% url 'assessments:manage_list' %}">Tests</a>
+      <a href="{% url 'accounts:admin_portal' %}"{% if page == "accounts:admin_portal" %} aria-current="page"{% endif %}>Administration</a>
+      <a href="{% url 'submissions:queue' %}"{% if page == "submissions:queue" %} aria-current="page"{% endif %}>Queue</a>
+      <a href="{% url 'problems:list' %}"{% if area == "problems" %} aria-current="page"{% endif %}>Problems</a>
+      <a href="{% url 'assessments:manage_list' %}"{% if area == "assessments" or area == "submissions" and page != "submissions:queue" %} aria-current="page"{% endif %}>Tests</a>
     {% elif user.role == "teacher" %}
-      <a href="{% url 'problems:list' %}">Problems</a>
-      <a href="{% url 'assessments:manage_list' %}">Tests</a>
+      <a href="{% url 'accounts:teacher_portal' %}"{% if page == "accounts:teacher_portal" %} aria-current="page"{% endif %}>Dashboard</a>
+      <a href="{% url 'problems:list' %}"{% if area == "problems" %} aria-current="page"{% endif %}>Problems</a>
+      <a href="{% url 'assessments:manage_list' %}"{% if area == "assessments" or area == "submissions" and page != "submissions:queue" %} aria-current="page"{% endif %}>Tests</a>
     {% else %}
-      <a href="{% url 'assessments:student_home' %}">My tests</a>
+      <a href="{% url 'assessments:student_home' %}"{% if page != "assessments:submission" and area == "assessments" or page == "submissions:leaderboard" %} aria-current="page"{% endif %}>My tests</a>
+      <a href="{% url 'assessments:student_home' %}#submissions"{% if page == "assessments:submission" %} aria-current="page"{% endif %}>Submissions</a>
     {% endif %}
-    <a href="{% url 'accounts:dashboard' %}">Account</a>
+    <a href="{{ account_url }}"{% if page == "accounts:dashboard" %} aria-current="page"{% endif %}>Account</a>
   </nav>
   <span class="spacer"></span>
-  <span class="who">{{ user.email }} · {{ user.get_role_display }}</span>
-  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
+  <div class="user-menu">
+    {% include "admin/color_theme_toggle.html" %}
+    <span class="who" title="{{ user.email }}">{{ user.email }}</span>
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="sign-out">Sign out</button></form>
+  </div>
   {% else %}
   <span class="spacer"></span>
-  <nav><a href="{% url 'accounts:login' %}">Sign in</a><a href="{% url 'accounts:register' %}">Register</a></nav>
+  <nav aria-label="Account"><a href="{{ login_url }}"{% if page == "accounts:login" %} aria-current="page"{% endif %}>Sign in</a><a href="{% url 'accounts:register' %}"{% if page == "accounts:register" %} aria-current="page"{% endif %}>Register</a></nav>
+  {% include "admin/color_theme_toggle.html" %}
   {% endif %}
+  {% endwith %}
 </header>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Submission {{ submission.pk }}{% endblock %}
+{% block meta %}{% if submission.in_progress %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+{% block crumbs %}<li><a href="{% url 'assessments:student_home' %}">My tests</a></li><li><a href="{% url 'assessments:attempt' submission.attempt_id %}">{{ assessment.title }}</a></li><li aria-current="page">Submission {{ submission.pk }}</li>{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>{{ problem.title }}</h1><p>Submission <span class="mono">#{{ submission.pk }}</span>{% if submission.is_auto %}, sent automatically when time ran out{% endif %}</p></div>
+  <div class="actions"><a class="btn btn-secondary" href="{% url 'assessments:solve' submission.attempt_id problem.pk %}">Open the problem</a></div>
+</header>
+<section class="card">
+  <dl class="facts">
+    <div><dt>Verdict</dt><dd>{% include "partials/verdict.html" with s=submission %}</dd></div>
+    <div><dt>Tests passed</dt><dd class="num">{% if result.total %}{{ result.passed }} / {{ result.total }}{% else %}-{% endif %}</dd></div>
+    <div><dt>Score</dt><dd class="num">{% if released %}{{ submission.effective_score|default_if_none:"-" }} / {{ problem.marks }}{% else %}Not released yet{% endif %}</dd></div>
+    <div><dt>Language</dt><dd>{{ language }}</dd></div>
+    <div><dt>Sent</dt><dd><time>{{ submission.created_at|date:"j M Y, H:i:s" }}</time></dd></div>
+  </dl>
+  {% if submission.in_progress %}<p class="muted">This page updates by itself while your code is judged.</p>{% endif %}
+</section>
+{% if released and submission.feedback %}<section class="card"><h2>Feedback from your teacher</h2><p>{{ submission.feedback|linebreaksbr }}</p></section>{% endif %}
+{% if ai_feedback %}<section class="card ai"><div class="card-head"><h2>AI feedback</h2><span class="badge ai">Written by an AI</span></div><p>{{ ai_feedback }}</p></section>{% endif %}
+{% if result.compile_output %}<section class="card"><h2>Compiler output</h2><pre>{{ result.compile_output }}</pre></section>{% endif %}
+{% if result.cases %}
+<section class="card">
+  <h2>Test cases</h2>
+  <p class="muted">A hidden test shows only its verdict.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Case</th><th>Type</th><th>Verdict</th><th>Time</th><th>Memory</th></tr></thead>
+    <tbody>{% for case in result.cases %}
+      <tr><td class="mono">{{ case.index }}</td><td>{{ case.visibility }}</td><td><span class="badge {{ case.verdict }}">{{ case.verdict_label }}</span></td>
+        <td class="mono">{% if case.time_ms is not None %}{{ case.time_ms }} ms{% else %}-{% endif %}</td><td class="mono">{% if case.memory_kb is not None %}{{ case.memory_kb }} KB{% else %}-{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+<section class="card"><h2>Your code</h2><pre class="code">{{ submission.code }}</pre></section>
+{% endblock %}

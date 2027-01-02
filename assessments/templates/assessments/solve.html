@@ -1,86 +1,78 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ problem.title }} - {{ assessment.title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}">
-<link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.css' %}">
-<style>
-  body { margin: 0; }
-  header { display: flex; gap: 1rem; align-items: center; padding: .6rem 1.25rem; background: #111827; color: #e5e7eb; flex-wrap: wrap; }
-  header a { color: #c7d2fe; text-decoration: none; padding: .2rem .55rem; border-radius: 6px; }
-  header a:hover, header a[aria-current] { background: rgba(255,255,255,.12); color: #fff; }
-  .pane.left { background: #fff; } .pane.right { background: #f4f6fb; }
-  header .spacer { flex: 1; }
-  #countdown { font-variant-numeric: tabular-nums; font-weight: bold; }
-  #countdown.low { color: #fca5a5; }
-  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: calc(100vh - 3.2rem); }
-  .pane { overflow: auto; padding: 1rem; }
-  .left { border-right: 1px solid #ccc; }
-  .right { display: flex; flex-direction: column; gap: .5rem; }
-  .right > * { flex-shrink: 0; }
-  .integrity-notice { margin: 0; padding: .5rem .75rem; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; font-size: .88rem; }
-  .CodeMirror, #code { height: 45vh; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
-  #code { width: 100%; font-family: monospace; }
-  pre { background: #f5f5f5; padding: .5rem; white-space: pre-wrap; word-break: break-word; }
-  .AC { color: #116611; } .WA, .RE, .CE, .TLE, .MLE, .OLE, .IE { color: #b00020; }
-  @media (max-width: 800px) { .split { grid-template-columns: 1fr; height: auto; } .left { border-right: 0; } }
-</style>
-</head>
-<body>
-<header>
-  <strong>{{ assessment.title }}</strong>
-  <nav>{% for item in problems %}<a href="{% url 'assessments:solve' attempt.pk item.pk %}"{% if item.pk == problem.pk %} aria-current="page"{% endif %}>{{ forloop.counter }}</a> {% endfor %}</nav>
+{% extends "base.html" %}{% load static %}
+{% block title %}{{ problem.title }} - {{ assessment.title }}{% endblock %}
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.css' %}">
+  <link rel="stylesheet" href="{% static 'assessments/solve.css' %}">
+{% endblock %}
+{% block body_attrs %} class="solve"{% endblock %}
+{% block topbar %}
+<header class="topbar">
+  {% url 'assessments:student_home' as home_url %}{% include "partials/brand.html" with href=home_url %}
+  <a class="test-title" href="{% url 'assessments:attempt' attempt.pk %}">{{ assessment.title }}</a>
+  <nav aria-label="Problems">{% for item in problems %}<a href="{% url 'assessments:solve' attempt.pk item.pk %}" class="problem-pill {{ item.status }}" title="{{ item.title }}: {{ item.status_label }}"{% if item.pk == problem.pk %} aria-current="page"{% endif %}>{{ forloop.counter }}<span class="visually-hidden"> ({{ item.status_label }})</span></a> {% endfor %}</nav>
   <span class="spacer"></span>
-  {% if active %}<span>Time left: <span id="countdown" data-seconds="{{ attempt.seconds_left }}"></span></span>{% else %}<span>Time is up: this attempt is closed.</span>{% endif %}
-  <a href="{% url 'assessments:attempt' attempt.pk %}">Overview</a>
+  {% if active %}<span class="timer"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-clock"/></svg>Time left: <span id="countdown" data-seconds="{{ attempt.seconds_left }}"></span></span>{% else %}<span class="timer">Time is up: this attempt is closed.</span>{% endif %}
+  <a class="sign-out" href="{% url 'assessments:attempt' attempt.pk %}">Overview</a>
+  {% include "admin/color_theme_toggle.html" %}
 </header>
-<div class="split">
-  <section class="pane left">
+{% endblock %}
+{% block page %}
+<main id="main" class="split">
+  <section class="pane left" aria-label="Problem">
     <h1>{{ problem.title }}</h1>
-    <p>Time limit {{ problem.time_limit_ms }} ms | Memory limit {{ problem.memory_limit_mb }} MB | {{ problem.marks }} marks</p>
-    <div>{{ statement_html }}</div>
-    {% if problem.input_format %}<h2>Input</h2><div>{{ input_html }}</div>{% endif %}
-    {% if problem.output_format %}<h2>Output</h2><div>{{ output_html }}</div>{% endif %}
-    {% if problem.constraints %}<h2>Constraints</h2><div>{{ constraints_html }}</div>{% endif %}
+    <p class="limits">{% include "partials/difficulty.html" %} <span class="badge">{{ problem.marks }} marks</span> <span class="badge">Time limit {{ problem.time_limit_ms }} ms</span> <span class="badge">Memory limit {{ problem.memory_limit_mb }} MB</span></p>
+    <div class="prose">{{ statement_html }}</div>
+    {% if problem.input_format %}<h2>Input</h2><div class="prose">{{ input_html }}</div>{% endif %}
+    {% if problem.output_format %}<h2>Output</h2><div class="prose">{{ output_html }}</div>{% endif %}
+    {% if problem.constraints %}<h2>Constraints</h2><div class="prose">{{ constraints_html }}</div>{% endif %}
     <h2>Examples</h2>
     {% for example in examples %}
+    <div class="example">
       <h3>Example {{ forloop.counter }}</h3>
-      <p>Input</p><pre>{{ example.input_text }}</pre>
-      <p>Expected output</p><pre>{{ example.expected_output }}</pre>
+      <div class="side"><div><p class="label">Input</p><pre>{{ example.input_text }}</pre></div><div><p class="label">Expected output</p><pre>{{ example.expected_output }}</pre></div></div>
+    </div>
     {% endfor %}
   </section>
-  <section class="pane right">
-    <p class="integrity-notice" role="note"><strong>Integrity notice:</strong> while you work on this page, your teacher can see how often you paste into the editor (and how many characters, not what you pasted) and when you leave or return to this page. Your submitted code may also be compared with other students' code.</p>
-    <div>
-      <label>Language
-        <select id="language" {% if not active %}disabled{% endif %}>
-          {% for code, label in languages %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
-        </select>
-      </label>
-      <span id="save-status" aria-live="polite"></span>
+  <section class="pane right" aria-label="Your answer">
+    {% include "assessments/partials/integrity_notice.html" with brief=True %}
+    {% include "assessments/partials/ai_notice.html" with brief=True %}
+    <div class="editor-card">
+      <div class="editor-bar">
+        <label>Language
+          <select id="language" {% if not active %}disabled{% endif %}>
+            {% for code, label in languages %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+          </select>
+        </label>
+        <span id="save-status" aria-live="polite"></span>
+        <button type="button" id="fullscreen" class="btn-secondary btn-small" hidden>Full screen</button>
+      </div>
+      <textarea id="code" aria-label="Your code" spellcheck="false" {% if not active %}readonly{% endif %}></textarea>
     </div>
-    <textarea id="code" spellcheck="false" {% if not active %}readonly{% endif %}></textarea>
-    <details><summary>Custom input for Run (optional)</summary><textarea id="custom-input" rows="4" style="width:100%"></textarea></details>
-    <div>
-      <button type="button" id="run-btn" {% if not active %}disabled{% endif %}>Run (public examples)</button>
+    <details><summary>Custom input for Run (optional)</summary><textarea id="custom-input" class="mono" aria-label="Custom input for Run" rows="4"></textarea></details>
+    <div class="actions">
+      <button type="button" id="run-btn" class="btn-secondary" {% if not active %}disabled{% endif %}>Run (public examples)</button>
       <button type="button" id="submit-btn" {% if not active %}disabled{% endif %}>Submit (all tests)</button>
-      <span>Submissions left: <span id="remaining">{{ remaining_submits }}</span></span>
+      <span class="muted small">Submissions left: <strong id="remaining">{{ remaining_submits }}</strong></span>
     </div>
-    {% if hints_available %}
-    <div>
-      <button type="button" id="hint-btn" {% if not active or not hints_left %}disabled{% endif %}>Get an AI hint</button>
-      <span>Hints left in this test: <span id="hints-left">{{ hints_left }}</span></span>
-      <small>Hints come from an AI and can be wrong. Your teacher can see the hints you ask for.</small>
-    </div>
-    <div id="hints" aria-live="polite"></div>
-    {% endif %}
     <div id="result" aria-live="polite"></div>
-    <h2>History</h2>
-    <div id="history"></div>
+    {% if hints_available %}
+    <section class="card ai">
+      <div class="card-head"><h2>AI hints</h2><span class="badge ai">Hints left in this test: <span id="hints-left">{{ hints_left }}</span></span></div>
+      <p class="muted small">Hints come from an AI and can be wrong. Your teacher can see the hints you ask for.</p>
+      <div id="hints" aria-live="polite"></div>
+      <button type="button" id="hint-btn" class="btn-ai" {% if not active or not hints_left %}disabled{% endif %}>Get an AI hint</button>
+    </section>
+    {% endif %}
+    <section class="card">
+      <h2>History</h2>
+      <div id="history"></div>
+    </section>
   </section>
-</div>
+</main>
+{% endblock %}
+{% block scripts %}
 {{ editor_state|json_script:"editor-state" }}
-<script>
+<script nonce="{{ csp_nonce }}">
 window.SOLVE = {
   active: {{ active|yesno:"true,false" }},
   csrf: "{{ csrf_token }}",
@@ -92,6 +84,7 @@ window.SOLVE = {
     submit: "{% url 'assessments:api_submit' attempt.pk problem.pk %}",
     history: "{% url 'assessments:api_submissions' attempt.pk problem.pk %}",
     submission: "{% url 'assessments:api_submission' 0 %}",
+    page: "{% url 'assessments:submission' 0 %}",
     finish: "{% url 'assessments:finish' attempt.pk %}",
     overview: "{% url 'assessments:attempt' attempt.pk %}"
   }
@@ -103,5 +96,4 @@ window.SOLVE = {
 <script src="{% static 'vendor/codemirror/clike.js' %}"></script>
 <script src="{% static 'vendor/codemirror/javascript.js' %}"></script>
 <script src="{% static 'assessments/solve.js' %}"></script>
-</body>
-</html>
+{% endblock %}

@@ -47,11 +47,19 @@ class Assessment(models.Model):
     )
     scoring_mode = models.CharField(max_length=16, choices=ScoringMode.choices, default=ScoringMode.PARTIAL)
     score_policy = models.CharField(max_length=8, choices=ScorePolicy.choices, default=ScorePolicy.BEST)
+    wrong_attempt_penalty_percent = models.PositiveIntegerField(
+        default=0, blank=True, validators=[MaxValueValidator(100)],
+        help_text=("Percent of a problem's marks taken off for each wrong submission before the one that counts. "
+                   "0 means no penalty."),
+    )
     max_hints = models.PositiveIntegerField(
         "AI hints per student", default=0, blank=True, validators=[MaxValueValidator(20)],
         help_text="How many AI hints each student may ask for in the whole test. 0 turns hints off.",
     )
     show_ai_feedback = models.BooleanField(default=False, help_text="Show AI feedback to students after release.")
+    show_leaderboard = models.BooleanField(
+        default=False, help_text="Let students see the standings once results are released. Other names are masked.",
+    )
     results_released_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -143,16 +151,20 @@ class Draft(models.Model):
 
 
 class IntegrityEvent(models.Model):
-    """A browser event recorded on the solve view (paste, leaving or returning to the page). Staff only."""
+    """A browser event recorded on the solve view (paste, tab or window switch, leaving fullscreen). Staff only."""
 
     class Kind(models.TextChoices):
         PASTE = "paste", "Paste"
         BLUR = "blur", "Left the page"
         FOCUS = "focus", "Returned to the page"
+        # The page stays visible but another window (another app, a second monitor) has the focus.
+        WINDOW_BLUR = "window_blur", "Clicked into another window"
+        WINDOW_FOCUS = "window_focus", "Came back to the window"
+        FULLSCREEN_EXIT = "fullscreen_exit", "Left fullscreen"
 
     attempt = models.ForeignKey(Attempt, on_delete=models.CASCADE, related_name="integrity_events")
     problem = models.ForeignKey(Problem, on_delete=models.CASCADE, related_name="+")
-    kind = models.CharField(max_length=8, choices=Kind.choices)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
     detail = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
 

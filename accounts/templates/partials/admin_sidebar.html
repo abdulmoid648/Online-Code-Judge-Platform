@@ -1,0 +1,17 @@
+{% with page=request.resolver_match.view_name %}
+<nav class="sidebar" aria-label="Administration">
+  <h2>Platform</h2>
+  <a href="{% url 'accounts:admin_portal' %}"{% if page == "accounts:admin_portal" %} aria-current="page"{% endif %}>Overview</a>
+  <a href="{% url 'submissions:queue' %}"{% if page == "submissions:queue" %} aria-current="page"{% endif %}>Submission queue</a>
+  <a href="{% url 'accounts:platform_settings' %}"{% if page == "accounts:platform_settings" %} aria-current="page"{% endif %}>Platform settings</a>
+  <h2>People</h2>
+  <a href="{% url 'admin:accounts_user_changelist' %}">Manage accounts</a>
+  <a href="{% url 'accounts:import_students' %}"{% if page == "accounts:import_students" %} aria-current="page"{% endif %}>Import students</a>
+  <h2>Records</h2>
+  <a href="{% url 'admin:accounts_auditevent_changelist' %}">Audit events</a>
+  <a href="{% url 'admin:accounts_emaillog_changelist' %}">Email log</a>
+  <h2>Content</h2>
+  <a href="{% url 'problems:list' %}">Problem bank</a>
+  <a href="{% url 'assessments:manage_list' %}">All tests</a>
+</nav>
+{% endwith %}

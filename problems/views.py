@@ -7,7 +7,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
-from django.http import HttpResponse, HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -15,8 +15,9 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts.audit import record_event
 from accounts.views import role_required
+from assessments.rendering import render_markdown
 from problems.forms import ProblemForm, TestCaseForm
-from problems.models import Problem, ProblemValidation, TestCase
+from problems.models import MAX_STATEMENT_CHARS, Problem, ProblemValidation, TestCase
 from problems.publishing import publication_blockers
 from problems.services import CASE_EXPORT_FIELDS, add_case, case_export_records, import_cases
 from problems.tasks import validate_and_publish
@@ -49,6 +50,13 @@ def _mark_changed(problem):
         updates["status"] = Problem.Status.DRAFT
     Problem.objects.filter(pk=problem.pk).update(**updates)
     return "status" in updates
+
+
+@teacher_or_admin
+@require_POST
+def markdown_preview(request):
+    """The statement as students will see it: the same renderer and sanitizer as the solve view."""
+    return JsonResponse({"html": render_markdown(request.POST.get("text", "")[:MAX_STATEMENT_CHARS])})
 
 
 @teacher_or_admin

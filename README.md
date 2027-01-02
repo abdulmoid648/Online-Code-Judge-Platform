@@ -26,12 +26,13 @@ This starts the web app (http://localhost:8000), PostgreSQL, Redis, the Celery j
 |---|---|
 | Start | `docker compose up --build` (add `-d` to run in the background) |
 | Migrate | `docker compose exec web python manage.py migrate` (also runs automatically on start) |
-| Seed demo data | `docker compose exec web python manage.py seed` (safe to run again; nothing is duplicated) |
+| Seed demo data | `docker compose exec web python manage.py seed --demo` (safe to run again; nothing is duplicated) |
+| Seed a real deployment | `docker compose exec web python manage.py seed`: only the administrator (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) and the problem bank; works with `DEBUG=False`, where `ADMIN_PASSWORD` must be set and must not be a demo password. Demo accounts need `--demo`. |
 | Run all tests | `docker compose exec web python manage.py test` |
 | Health | http://localhost:8000/health/ (database, queue, worker, runner, mail) |
 | Stop | `docker compose down` (keeps data; `down -v` deletes the database volume) |
 
-## Demo accounts (created by the seed)
+## Demo accounts (created by `seed --demo`)
 
 Passwords come from `.env.example` and are demo-only values for a local stack.
 
@@ -101,4 +102,5 @@ To simulate a whole class taking a test, see `docs/simulation.md`.
 - `docs/requirements-traceability.md` - requirement-by-requirement status and evidence.
 - `docs/test-cases.md` - test cases with expected and actual results.
 - `docs/AI_USAGE_LOG.md` - AI usage log.
+- `docs/design-system.md` - the shared look: colour tokens, base templates, partials and which page uses what.
 - `docs/phase-3-design.md` - problem authoring and comparison rules.

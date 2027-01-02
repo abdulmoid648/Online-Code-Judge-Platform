@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from assessments.models import Assessment
 from problems.languages import SUPPORTED_LANGUAGES
 from problems.models import Problem
+from siteconfig.services import enabled_languages
 
 User = get_user_model()
 DATETIME_INPUT = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
@@ -22,7 +23,8 @@ class AssessmentForm(forms.ModelForm):
         required=False, widget=forms.CheckboxSelectMultiple,
     )
     password = forms.CharField(
-        required=False, widget=forms.PasswordInput(render_value=False), max_length=128,
+        required=False, max_length=128,
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}),
         help_text="Optional. Leave blank to keep the current password.",
     )
     clear_password = forms.BooleanField(required=False, label="Remove the password")
@@ -32,8 +34,17 @@ class AssessmentForm(forms.ModelForm):
         fields = (
             "title", "description", "starts_at", "ends_at", "duration_minutes", "allowed_languages",
             "open_to_code", "assigned_students", "max_submissions_per_problem", "scoring_mode", "score_policy",
-            "max_hints", "show_ai_feedback",
+            "wrong_attempt_penalty_percent",
+            "max_hints", "show_ai_feedback", "show_leaderboard",
         )
+        labels = {
+            "duration_minutes": "Duration (minutes)",
+            "open_to_code": "Open to anyone with the access code",
+            "max_submissions_per_problem": "Submissions per problem",
+            "wrong_attempt_penalty_percent": "Penalty per wrong attempt (%)",
+            "score_policy": "Which submission counts",
+            "show_ai_feedback": "Show AI feedback",
+        }
         widgets = {"starts_at": DATETIME_INPUT, "ends_at": DATETIME_INPUT}
 
     def __init__(self, *args, user, **kwargs):
@@ -45,8 +56,26 @@ class AssessmentForm(forms.ModelForm):
             problems = problems | Problem.objects.filter(assessments=self.instance)
             self.initial["problems"] = list(self.instance.ordered_problems())
         self.fields["problems"].queryset = problems.distinct().order_by("title")
+        # Only languages the administrator enabled, plus any the test already uses so editing keeps them visible.
+        enabled = enabled_languages()
+        keep = set(self.instance.allowed_languages or []) if self.instance.pk else set()
+        self.fields["allowed_languages"].choices = [
+            (code, label) for code, label in SUPPORTED_LANGUAGES if code in {c for c, _ in enabled} | keep]
+        if not self.instance.pk:
+            self.fields["allowed_languages"].initial = [code for code, _ in enabled]
         for name in ("starts_at", "ends_at"):
             self.fields[name].input_formats = ["%Y-%m-%dT%H:%M"]
+
+    def clean_wrong_attempt_penalty_percent(self):
+        return self.cleaned_data["wrong_attempt_penalty_percent"] or 0  # left blank means no penalty
+
+    def clean_allowed_languages(self):
+        chosen = list(self.cleaned_data["allowed_languages"])
+        enabled = {code for code, _ in enabled_languages()}
+        already = set(self.instance.allowed_languages or []) if self.instance.pk else set()
+        if any(code not in enabled and code not in already for code in chosen):
+            raise forms.ValidationError("The administrator has turned that language off.")
+        return chosen
 
     def clean_max_hints(self):
         return self.cleaned_data["max_hints"] or 0  # left blank means off
@@ -82,5 +111,6 @@ class AssessmentForm(forms.ModelForm):
 
 
 class JoinForm(forms.Form):
-    access_code = forms.CharField(max_length=16)
-    password = forms.CharField(required=False, widget=forms.PasswordInput, max_length=128)
+    access_code = forms.CharField(max_length=16, widget=forms.TextInput(attrs={"autocomplete": "off"}))
+    password = forms.CharField(required=False, max_length=128,
+                               widget=forms.PasswordInput(attrs={"autocomplete": "off"}))

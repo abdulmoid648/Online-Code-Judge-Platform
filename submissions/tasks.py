@@ -12,7 +12,7 @@ from celery import shared_task
 from django.db import transaction
 from django.utils import timezone
 
-from judge.runner_client import HttpRunner, RunnerUnavailable
+from judge.runner_client import BatchResult, HttpRunner, RunnerUnavailable
 from judge.verdicts import Verdict, case_verdict, execution_verdict, overall_verdict
 from submissions.models import EXCERPT_CHARS, CaseResult, Submission
 from submissions.scoring import execution_score, final_score
@@ -56,13 +56,9 @@ def judge_submission(self, submission_id, generation):
     custom = submission.kind == Submission.Kind.RUN and submission.use_custom_input
     if custom:
         stdins.append(submission.custom_input)
+    stop_early = problem.stop_at_first_failure and submission.kind == Submission.Kind.SUBMIT
     try:
-        batch = HttpRunner().execute(
-            language=submission.language, source=submission.code, stdins=stdins,
-            time_limit_ms=problem.time_limit_ms, memory_limit_mb=problem.memory_limit_mb,
-        )
-        if batch.compile_internal_error:
-            raise RunnerUnavailable("compile step failed inside the runner")
+        batch = _run_until_failure(submission, cases) if stop_early and cases else _run(submission, stdins)
     except RunnerUnavailable as exc:
         if self.request.retries < MAX_RUNNER_RETRIES and not self.request.is_eager:
             logger.warning("submission %s: runner unavailable, retrying", submission_id)
@@ -79,14 +75,15 @@ def judge_submission(self, submission_id, generation):
 
     rows, verdicts, scored = [], [], []
     limits = {"time_limit_ms": problem.time_limit_ms, "memory_limit_mb": problem.memory_limit_mb}
-    for position, (case, facts) in enumerate(zip(cases, batch.runs, strict=False)):
-        verdict = case_verdict(
-            facts, expected_output=case.expected_output, comparison_mode=problem.comparison_mode,
-            float_tolerance=problem.float_tolerance, **limits,
-        )
+    for position, case in enumerate(cases):
+        if position >= len(batch.runs):  # stopped at the first failure: this case was never run
+            scored.append((case.visibility, case.points, False))
+            rows.append(_row(position, {}, "", test_case=case, visibility=case.visibility))
+            continue
+        verdict = _case_verdict(problem, case, batch.runs[position])
         verdicts.append(verdict)
         scored.append((case.visibility, case.points, verdict == Verdict.ACCEPTED))
-        rows.append(_row(position, facts, verdict, test_case=case, visibility=case.visibility))
+        rows.append(_row(position, batch.runs[position], verdict, test_case=case, visibility=case.visibility))
     if custom and len(batch.runs) == len(cases) + 1:
         facts = batch.runs[-1]
         verdict = execution_verdict(facts, **limits) or ""
@@ -101,10 +98,47 @@ def judge_submission(self, submission_id, generation):
     if submission.kind == Submission.Kind.SUBMIT:
         score = execution_score(scored, scoring_mode=assessment.scoring_mode,
                                 score_public_cases=problem.score_public_cases)
-        if verdicts and all(v == Verdict.INTERNAL_ERROR for v in verdicts):
-            score = None
     _finish(submission_id, generation, verdict=overall, rows=rows, compile_output=batch.compile_output[:EXCERPT_CHARS],
-            passed=sum(v == Verdict.ACCEPTED for v in verdicts), total=len(verdicts), score=score)
+            passed=sum(v == Verdict.ACCEPTED for v in verdicts), total=len(cases), score=score)
+
+
+def _limits(problem):
+    return {"time_limit_ms": problem.time_limit_ms, "memory_limit_mb": problem.memory_limit_mb}
+
+
+def _case_verdict(problem, case, facts):
+    return case_verdict(facts, expected_output=case.expected_output, comparison_mode=problem.comparison_mode,
+                        float_tolerance=problem.float_tolerance, **_limits(problem))
+
+
+def _run(submission, stdins):
+    """One runner call. Any platform fault raises RunnerUnavailable so the whole job is retried."""
+    batch = HttpRunner().execute(language=submission.language, source=submission.code, stdins=stdins,
+                                 **_limits(submission.problem))
+    if batch.compile_internal_error:
+        raise RunnerUnavailable("compile step failed inside the runner")
+    if batch.compile_ok:
+        # A platform fault on any case is retried like an outage: it must never cost the student marks.
+        if len(batch.runs) < len(stdins):
+            raise RunnerUnavailable(f"runner returned {len(batch.runs)} results for {len(stdins)} inputs")
+        if any(facts.get("internal_error") for facts in batch.runs[:len(stdins)]):
+            raise RunnerUnavailable("runner reported an internal error on a test case")
+    return batch
+
+
+def _run_until_failure(submission, cases):
+    """Run the cases one at a time, in order, and stop at the first that fails: later cases never run."""
+    result = None
+    for case in cases:
+        part = _run(submission, [case.input_text])
+        if result is None:
+            result = BatchResult(compile_ok=part.compile_ok, compile_output=part.compile_output)
+        if not part.compile_ok:
+            return part
+        result.runs.extend(part.runs)
+        if _case_verdict(submission.problem, case, part.runs[0]) != Verdict.ACCEPTED:
+            break
+    return result
 
 
 def _row(position, facts, verdict, *, test_case, visibility, is_custom=False):
@@ -132,6 +166,8 @@ def _finish(submission_id, generation, *, verdict, rows, compile_output, passed=
         submission.max_time_ms = max((row.time_ms for row in rows), default=0)
         submission.max_memory_kb = max((row.memory_kb for row in rows), default=0)
         submission.exec_score = score
+        if verdict == Verdict.INTERNAL_ERROR:
+            submission.needs_review = True  # a platform fault: a teacher should rejudge it
         if score is not None:
             problem = submission.problem
             submission.final_score, submission.needs_review = final_score(

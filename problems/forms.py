@@ -13,6 +13,7 @@ from problems.models import (
     TestCase,
     normalize_newlines,
 )
+from siteconfig.services import current
 
 
 def _starter_field_name(language):
@@ -44,9 +45,18 @@ class ProblemForm(forms.ModelForm):
             "comparison_mode",
             "float_tolerance",
             "score_public_cases",
+            "stop_at_first_failure",
             "ai_weight_percent",
             "marking_notes",
         )
+        labels = {
+            "time_limit_ms": "Time limit (ms)",
+            "memory_limit_mb": "Memory limit (MB)",
+            "ai_weight_percent": "AI judge weight (%)",
+            "comparison_mode": "Output comparison",
+            "float_tolerance": "Number tolerance",
+        }
+        help_texts = {"statement": "Markdown. Students see it rendered; use the preview to check it."}
         widgets = {
             "statement": forms.Textarea(attrs={"rows": 10}),
             "input_format": forms.Textarea(attrs={"rows": 4}),
@@ -84,6 +94,24 @@ class ProblemForm(forms.ModelForm):
                 initial=starter_code.get(language, ""),
                 widget=forms.Textarea(attrs={"rows": 6, "spellcheck": "false"}),
             )
+
+    def starter_fields(self):
+        """The starter-code boxes, one per language, for the template to group."""
+        return [self[_starter_field_name(language)] for language, _ in SUPPORTED_LANGUAGES]
+
+    def clean_time_limit_ms(self):
+        value = self.cleaned_data["time_limit_ms"]
+        limit = current().max_time_limit_ms
+        if value is not None and value > limit:
+            raise forms.ValidationError(f"The administrator allows at most {limit} ms.")
+        return value
+
+    def clean_memory_limit_mb(self):
+        value = self.cleaned_data["memory_limit_mb"]
+        limit = current().max_memory_limit_mb
+        if value is not None and value > limit:
+            raise forms.ValidationError(f"The administrator allows at most {limit} MB.")
+        return value
 
     def clean_tags(self):
         raw_tags = self.cleaned_data["tags"]

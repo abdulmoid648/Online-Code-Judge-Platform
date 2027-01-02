@@ -1,0 +1,24 @@
+{% extends "base_admin_portal.html" %}
+{% block title %}Platform settings{% endblock %}
+{% block crumb %}<li aria-current="page">Platform settings</li>{% endblock %}
+{% block portal %}
+<header class="page-head"><div><h1>Platform settings</h1>{% if config.updated_by %}<p>Last changed <time>{{ config.updated_at|date:"j M Y, H:i" }}</time> by {{ config.updated_by.email }}.</p>{% endif %}</div></header>
+{% include "partials/form_errors.html" %}
+<section class="card">
+  <h2>Languages, limits and AI</h2>
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    {% if not server_ai %}<div class="alert warning" role="status"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-alert"/></svg><p>The server has no AI configured (AI_ENABLED is off), so the AI stays off whatever this box says.</p></div>{% endif %}
+    <button type="submit">Save settings</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Email</h2>
+  <p>The mail server is set in the environment (<code>EMAIL_*</code> in <code>.env</code>), so its password never sits in the database.</p>
+  <div class="table-wrap"><table>
+    <tbody>{% for name, value in email.items %}<tr><th scope="row">{{ name }}</th><td class="mono">{{ value }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <form method="post" action="{% url 'accounts:send_test_email' %}">{% csrf_token %}<button type="submit" class="btn-secondary">Send a test email to me</button></form>
+</section>
+{% endblock %}

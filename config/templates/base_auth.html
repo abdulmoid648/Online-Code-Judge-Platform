@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load static %}
+{# One centred card: sign in, register, verify, reset. #}
+{% block styles %}<link rel="stylesheet" href="{% static 'ocj/auth.css' %}">{% endblock %}
+{% block page %}
+<main id="main" class="auth">
+  <div class="card">
+    {% include "partials/messages.html" %}
+    {% block card %}{% endblock %}
+  </div>
+</main>
+{% endblock %}

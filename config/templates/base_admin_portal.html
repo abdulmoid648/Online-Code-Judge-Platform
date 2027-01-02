@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{# The administrator's own pages: the sidebar beside the content. #}
+{% block crumbs %}<li><a href="{% url 'accounts:admin_portal' %}">Administration</a></li>{% block crumb %}{% endblock %}{% endblock %}
+{% block content %}
+<div class="with-sidebar">
+  {% include "partials/admin_sidebar.html" %}
+  <div>{% block portal %}{% endblock %}</div>
+</div>
+{% endblock %}

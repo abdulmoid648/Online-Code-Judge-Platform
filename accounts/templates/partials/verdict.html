@@ -1,0 +1,2 @@
+{# A submission's state as a badge: Queued and Running while it is judged, then the verdict. Pass s=<submission>. #}
+{% if s.in_progress %}<span class="badge {{ s.status }}">{{ s.get_status_display }}</span>{% else %}<span class="badge {{ s.verdict }}">{{ s.get_verdict_display|default:"Ran" }}</span>{% endif %}

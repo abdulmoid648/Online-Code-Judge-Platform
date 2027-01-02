@@ -121,16 +121,17 @@ class AuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 302)
 
     def test_registration_sends_verification_and_blocks_login_until_verified(self):
-        response = self.client.post(
-            reverse("accounts:register"),
-            {
-                "email": "New.Student@example.com",
-                "first_name": "New",
-                "last_name": "Student",
-                "password1": "Another-Strong-Password-839!",
-                "password2": "Another-Strong-Password-839!",
-            },
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("accounts:register"),
+                {
+                    "email": "New.Student@example.com",
+                    "first_name": "New",
+                    "last_name": "Student",
+                    "password1": "Another-Strong-Password-839!",
+                    "password2": "Another-Strong-Password-839!",
+                },
+            )
         self.assertEqual(response.status_code, 200)
         user = User.objects.get(email="new.student@example.com")
         self.assertFalse(user.email_verified)
@@ -152,7 +153,8 @@ class AuthenticationTests(TestCase):
         self.assertTrue(AuditEvent.objects.filter(action="email_verified", target_id=str(user.pk)).exists())
 
     def test_password_reset_is_generic_and_updates_password(self):
-        response = self.client.post(reverse("accounts:password_reset"), {"email": self.student.email})
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reverse("accounts:password_reset"), {"email": self.student.email})
         self.assertRedirects(response, reverse("accounts:password_reset_done"))
         self.assertEqual(len(mail.outbox), 1)
 
@@ -243,15 +245,16 @@ class AuthenticationTests(TestCase):
         self.assertNotContains(change_page, "Admin</option>")
         self.assertEqual(self.client.get("/admin/accounts/auditevent/").status_code, 200)
 
-        response = self.client.post(
-            "/admin/accounts/user/add/",
-            {
-                "email": "new.teacher@example.com",
-                "role": User.Role.TEACHER,
-                "first_name": "New",
-                "last_name": "Teacher",
-            },
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                "/admin/accounts/user/add/",
+                {
+                    "email": "new.teacher@example.com",
+                    "role": User.Role.TEACHER,
+                    "first_name": "New",
+                    "last_name": "Teacher",
+                },
+            )
         self.assertEqual(response.status_code, 302)
         teacher = User.objects.get(email="new.teacher@example.com")
         self.assertEqual(teacher.role, User.Role.TEACHER)
@@ -290,7 +293,8 @@ class AuthenticationTests(TestCase):
             b"email,first_name,last_name\ninvite@example.com,Invited,Student\n",
             content_type="text/csv",
         )
-        response = self.client.post(reverse("accounts:import_students"), {"file": upload})
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reverse("accounts:import_students"), {"file": upload})
         self.assertEqual(response.status_code, 200)
         invited = User.objects.get(email="invite@example.com")
         self.assertEqual(invited.role, User.Role.STUDENT)

@@ -1,16 +1,18 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Import students</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Import students from CSV</h1>
-  <p>CSV columns: email, first_name, last_name. Maximum file size: 1 MB; maximum rows: 500.</p>
+{% extends "base_admin_portal.html" %}{% load static %}
+{% block title %}Import students{% endblock %}
+{% block head_scripts %}<script src="{% static 'ocj/csv-preview.js' %}" defer></script>{% endblock %}
+{% block crumb %}<li aria-current="page">Import students</li>{% endblock %}
+{% block portal %}
+<header class="page-head"><div><h1>Import students from CSV</h1><p>Each student gets an email with a link to choose a password.</p></div></header>
+<section class="card">
+  <p>CSV columns: <code>email</code>, <code>first_name</code>, <code>last_name</code>. Maximum file size: 1 MB; maximum rows: 500.</p>
+  <pre>email,first_name,last_name
+student@example.com,Sara,Khan</pre>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
-    <label for="id_file">CSV file</label><input id="id_file" type="file" name="file" accept=".csv,text/csv" required>
+    <div class="field"><label for="id_file">CSV file</label><input id="id_file" type="file" name="file" accept=".csv,text/csv" required></div>
+    <div id="csv-preview" aria-live="polite"></div>
     <button type="submit">Import students</button>
   </form>
-</main>
-</body>
-</html>
+</section>
+{% endblock %}

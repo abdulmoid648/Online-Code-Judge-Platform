@@ -93,5 +93,38 @@ class AuditEvent(models.Model):
     class Meta:
         ordering = ("-created_at",)
 
+    @property
+    def tone(self):
+        """The badge colour: green for a sign-in, red for a failure or a removal, grey for the rest."""
+        if self.action.endswith(("_failed", "_refused", "_deleted", "_deactivated")):
+            return "bad"
+        return "ok" if self.action == "login_succeeded" else ""
+
     def __str__(self):
         return f"{self.action} ({self.created_at:%Y-%m-%d %H:%M:%S})"
+
+
+class EmailLog(models.Model):
+    """One row per email the platform tried to send. The body is not stored: it can hold sign-in links."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+
+    kind = models.CharField(max_length=32, db_index=True)
+    recipient = models.EmailField()
+    subject = models.CharField(max_length=255)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.QUEUED, db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    error = models.CharField(max_length=255, blank=True)
+    # Set for emails that must go out only once, such as a test reminder.
+    key = models.CharField(max_length=128, unique=True, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.kind} to {self.recipient} ({self.status})"

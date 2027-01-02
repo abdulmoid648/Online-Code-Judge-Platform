@@ -1,18 +1,42 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Administrator</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Administrator</h1>
-  <ul>
-    <li><a href="{% url 'admin:index' %}">Manage accounts</a></li>
-    <li><a href="{% url 'accounts:import_students' %}">Import students from CSV</a></li>
-    <li><a href="{% url 'admin:accounts_auditevent_changelist' %}">View audit events</a></li>
-    <li><a href="{% url 'problems:list' %}">Review the problem bank</a></li>
-    <li><a href="{% url 'submissions:queue' %}">Submission queue status</a></li>
-    <li><a href="{% url 'assessments:manage_list' %}">All tests</a></li>
-  </ul>
-</main>
-</body>
-</html>
+{% extends "base_admin_portal.html" %}
+{% block title %}Administrator{% endblock %}
+{% block portal %}
+<header class="page-head">
+  <div><h1>Administrator</h1><p>Platform health, people and recent activity.</p></div>
+  <div class="actions"><a class="btn btn-secondary" href="{% url 'admin:index' %}">Django administration</a></div>
+</header>
+<dl class="tiles">
+  <div class="tile {% if runner_ok %}ok{% else %}bad{% endif %}"><dt>Sandbox runner</dt><dd>{% if runner_ok %}Healthy{% else %}Unavailable{% endif %}</dd></div>
+  <div class="tile {% if workers %}ok{% else %}bad{% endif %}"><dt>Workers</dt><dd>{{ workers|length }}<small>{% if workers %}responding{% else %}none responding{% endif %}</small></dd></div>
+  <div class="tile"><dt>Queued</dt><dd>{{ counts.queued }}<small>{{ counts.running }} running</small></dd></div>
+  <div class="tile{% if failed %} bad{% endif %}"><dt>Failed submissions</dt><dd>{{ failed }}<small>platform errors</small></dd></div>
+</dl>
+<dl class="tiles">
+  <div class="tile"><dt>Students</dt><dd>{{ students }}</dd></div>
+  <div class="tile"><dt>Teachers</dt><dd>{{ teachers }}</dd></div>
+  <div class="tile"><dt>Problems</dt><dd>{{ problems }}</dd></div>
+  <div class="tile"><dt>Tests</dt><dd>{{ tests }}<small>{{ open_tests }} open now</small></dd></div>
+</dl>
+<section class="card">
+  <div class="card-head"><h2>Recent audit events</h2><a href="{% url 'admin:accounts_auditevent_changelist' %}">View audit events</a></div>
+  {% if events %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>When</th><th>Action</th><th>Who</th><th>Target</th></tr></thead>
+    <tbody>{% for event in events %}
+      <tr><td class="nowrap"><time>{{ event.created_at|date:"j M Y, H:i:s" }}</time></td><td><span class="badge mono {{ event.tone }}">{{ event.action }}</span></td><td>{{ event.actor.email|default:"-" }}</td><td class="mono">{% if event.target_type %}{{ event.target_type }} {{ event.target_id }}{% else %}-{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">No events yet.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Manage</h2>
+  <div class="links">
+    <a class="link-card" href="{% url 'admin:accounts_user_changelist' %}"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-users"/></svg><div><strong>Manage accounts</strong><span>Add, edit or deactivate teachers and students</span></div></a>
+    <a class="link-card" href="{% url 'accounts:import_students' %}"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-list"/></svg><div><strong>Import students from CSV</strong><span>Invite up to 500 at once</span></div></a>
+    <a class="link-card" href="{% url 'submissions:queue' %}"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-clock"/></svg><div><strong>Submission queue status</strong><span>Waiting, running and failed jobs</span></div></a>
+    <a class="link-card" href="{% url 'accounts:platform_settings' %}"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-spark"/></svg><div><strong>Platform settings</strong><span>Languages, limits, AI and email</span></div></a>
+    <a class="link-card" href="{% url 'admin:accounts_emaillog_changelist' %}"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-mail"/></svg><div><strong>Email log</strong><span>Every message sent or failed</span></div></a>
+    <a class="link-card" href="{% url 'problems:list' %}"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#icon-code"/></svg><div><strong>Problem bank</strong><span>Review every teacher's problems</span></div></a>
+  </div>
+</section>
+{% endblock %}

@@ -6,6 +6,7 @@ app_name = "problems"
 urlpatterns = [
     path("", views.problem_list, name="list"),
     path("new/", views.problem_create, name="create"),
+    path("preview/", views.markdown_preview, name="preview"),
     path("<int:pk>/", views.problem_detail, name="detail"),
     path("<int:pk>/edit/", views.problem_edit, name="edit"),
     path("<int:pk>/archive/", views.problem_archive, name="archive"),

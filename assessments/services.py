@@ -10,8 +10,10 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from assessments.emails import send_submission_received
 from assessments.models import Assessment, Attempt, Draft, IntegrityEvent
 from problems.models import MAX_CASE_TEXT_CHARS, MAX_CODE_CHARS
+from siteconfig.services import language_enabled
 from submissions.models import Submission
 
 MAX_CUSTOM_INPUT_CHARS = 100_000
@@ -78,6 +80,8 @@ def require_active(attempt, problem):
 def check_language(attempt, language):
     if language not in attempt.assessment.allowed_languages:
         raise RuleError("That language is not allowed in this test.")
+    if not language_enabled(language):
+        raise RuleError("The administrator has turned that language off.")
 
 
 def check_code(code):
@@ -132,7 +136,7 @@ def create_submission(attempt, problem, *, kind, language, code, custom_input=No
             raise RuleError("Wait for your previous one to finish.", status=409)
         if kind == Submission.Kind.SUBMIT:
             limit = attempt.assessment.max_submissions_per_problem
-            if same_kind.count() >= limit:
+            if same_kind.exclude(verdict="IE").count() >= limit:  # platform faults never use one up
                 raise RuleError(f"You have used all {limit} submissions for this problem.", status=403)
         elif not is_auto:
             _rate_limit(attempt.student)
@@ -141,6 +145,8 @@ def create_submission(attempt, problem, *, kind, language, code, custom_input=No
             custom_input=custom_input if use_custom else "", use_custom_input=use_custom, is_auto=is_auto,
         )
         enqueue_judging(submission)
+        if kind == Submission.Kind.SUBMIT:
+            send_submission_received(submission)
     return submission
 
 
@@ -159,7 +165,7 @@ def auto_submit_drafts(attempt):
         submits = Submission.objects.filter(attempt=attempt, problem=problem, kind=Submission.Kind.SUBMIT)
         if submits.filter(language=draft.language, code=draft.code).exists():
             continue
-        if submits.count() >= attempt.assessment.max_submissions_per_problem:
+        if submits.exclude(verdict="IE").count() >= attempt.assessment.max_submissions_per_problem:
             continue
         try:
             created.append(create_submission(attempt, problem, kind=Submission.Kind.SUBMIT, language=draft.language,
@@ -175,7 +181,7 @@ EVENT_BATCHES_PER_MINUTE = 20
 
 
 def record_integrity_events(attempt, problem, events):
-    """Store paste/blur/focus events sent by the solve view. Returns the number stored.
+    """Store paste, tab, window and fullscreen events sent by the solve view. Returns the number stored.
 
     The client is untrusted: kinds are allow-listed, details are reduced to a pasted length,
     and batch size, total per problem and batches per minute are capped.
@@ -206,3 +212,21 @@ def record_integrity_events(attempt, problem, events):
         rows.append(IntegrityEvent(attempt=attempt, problem=problem, kind=event["kind"], detail=detail))
     IntegrityEvent.objects.bulk_create(rows)
     return len(rows)
+
+
+SOLVED, ATTEMPTED, NOT_ATTEMPTED = "solved", "attempted", "not_attempted"
+STATUS_LABELS = {SOLVED: "Solved", ATTEMPTED: "Attempted", NOT_ATTEMPTED: "Not attempted"}
+
+
+def problem_statuses(attempt):
+    """Each problem's status for this attempt: solved (a submission was accepted), attempted (any run or
+    submission), or not attempted. The student already sees every submission's verdict, so nothing new leaks."""
+    statuses = {problem.pk: NOT_ATTEMPTED for problem in attempt.assessment.ordered_problems()}
+    for problem_id, kind, verdict in attempt.submissions.values_list("problem_id", "kind", "verdict"):
+        if problem_id not in statuses:
+            continue
+        if kind == Submission.Kind.SUBMIT and verdict == "AC":
+            statuses[problem_id] = SOLVED
+        elif statuses[problem_id] != SOLVED:
+            statuses[problem_id] = ATTEMPTED
+    return statuses

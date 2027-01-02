@@ -1,20 +1,27 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Sign in</h1>
-  {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
-  <form method="post">
-    {% csrf_token %}
-    <label for="id_email">Email</label>{{ form.email }}{{ form.email.errors }}
-    <label for="id_password">Password</label>{{ form.password }}{{ form.password.errors }}
-    <button type="submit">Sign in</button>
-  </form>
-  <p><a href="{% url 'accounts:register' %}">Create a student account</a></p>
-  <p><a href="{% url 'accounts:password_reset' %}">Forgot password?</a></p>
-  <p><a href="{% url 'admin:login' %}">Administrator sign in</a></p>
-</main>
-</body>
-</html>
+{% extends "base_auth.html" %}{% load static %}
+{% block title %}{% if form.errors %}Error: {% endif %}Sign in{% endblock %}
+{% block head_scripts %}<script src="{% static 'ocj/auth.js' %}" defer></script>{% endblock %}
+{% block card %}
+<h1>Sign in</h1>
+<p class="subtitle">Access your tests, problems, and submissions.</p>
+
+{% include "partials/login_alert.html" %}
+
+{# No action: it posts back to this address, so ?next= is kept. #}
+<form method="post" id="login-form">
+  {% csrf_token %}
+  {% include "partials/login_fields.html" with login=form.email %}
+  <button type="submit" class="submit" data-busy-text="Signing in…">
+    <span class="spinner" aria-hidden="true"></span>
+    <span class="submit-label">Sign in</span>
+  </button>
+</form>
+
+<p class="new-account">New student? <a href="{% url 'accounts:register' %}">Create a student account</a></p>
+<hr class="divider">
+<a class="admin-link" href="{% url 'admin:login' %}">
+  {% include "partials/role_pill.html" with role="admin" %}
+  <span>Administrator sign in</span>
+  <span class="arrow" aria-hidden="true">→</span>
+</a>
+{% endblock %}

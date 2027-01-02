@@ -10,23 +10,29 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts.audit import record_event
 from accounts.views import role_required
+from aijudge.providers import ai_enabled
+from assessments.emails import send_test_assigned
 from assessments.forms import AssessmentForm, JoinForm
 from assessments.hints import hints_available, hints_left, request_hint, student_hints
 from assessments.models import Assessment, Attempt, Draft
 from assessments.rendering import render_markdown
 from assessments.services import (
+    STATUS_LABELS,
     RuleError,
     create_submission,
     find_by_code,
+    problem_statuses,
     record_integrity_events,
     save_draft,
     start_attempt,
 )
 from problems.languages import SUPPORTED_LANGUAGES
 from problems.models import Problem
+from siteconfig.services import enabled_languages
 from submissions.models import Submission
-from submissions.scoring import pick_counted
+from submissions.scoring import counted_score, pick_counted
 from submissions.serializers import student_view
+from submissions.standings import leaderboard_visible
 
 teacher_or_admin = role_required("teacher", "admin")
 student_only = role_required("student")
@@ -46,8 +52,8 @@ def _owned_assessment(request, pk):
 @teacher_or_admin
 @require_GET
 def manage_list(request):
-    assessments = Assessment.objects.annotate(attempt_count=Count("attempts"), problem_count=Count("problem_links",
-                                                                                               distinct=True))
+    assessments = Assessment.objects.annotate(attempt_count=Count("attempts", distinct=True),
+                                              problem_count=Count("problem_links", distinct=True))
     if request.user.role != "admin":
         assessments = assessments.filter(owner=request.user)
     return render(request, "assessments/manage_list.html", {"assessments": assessments, "now": timezone.now()})
@@ -64,6 +70,7 @@ def manage_create(request):
         assessment.save()
         form.save_m2m()
         form.save_problems(assessment)
+        send_test_assigned(assessment, assessment.assigned_students.all())
         record_event("assessment_created", actor=request.user, target=assessment)
         messages.success(request, f"Test created. Access code: {assessment.access_code}")
         return redirect("assessments:manage_detail", pk=assessment.pk)
@@ -79,7 +86,9 @@ def manage_edit(request, pk):
         return HttpResponseForbidden("You do not have permission to access this test.")
     form = AssessmentForm(request.POST or None, instance=assessment, user=request.user)
     if request.method == "POST" and form.is_valid():
+        already = set(assessment.assigned_students.values_list("pk", flat=True))
         form.save()
+        send_test_assigned(assessment, assessment.assigned_students.exclude(pk__in=already))
         record_event("assessment_updated", actor=request.user, target=assessment)
         messages.success(request, "Test saved.")
         return redirect("assessments:manage_detail", pk=assessment.pk)
@@ -121,6 +130,8 @@ def student_home(request):
         "assigned": [(assessment, attempts.get(assessment.pk)) for assessment in assigned],
         "attempts": sorted(attempts.values(), key=lambda attempt: attempt.started_at, reverse=True),
         "join_form": JoinForm(), "now": now,
+        "submissions": (request.user.submissions.filter(kind=Submission.Kind.SUBMIT)
+                        .select_related("problem", "attempt__assessment").order_by("-created_at")[:50]),
     })
 
 
@@ -161,7 +172,7 @@ def _start(request, assessment, password, *, code_used):
 @never_cache
 def attempt_overview(request, attempt_id):
     attempt = _own_attempt(request, attempt_id)
-    problems = attempt.assessment.ordered_problems()
+    problems = _with_status(attempt)
     latest, grouped = {}, {}
     for submission in attempt.submissions.filter(kind=Submission.Kind.SUBMIT).order_by("created_at"):
         latest[submission.problem_id] = submission
@@ -169,15 +180,19 @@ def attempt_overview(request, attempt_id):
     released = attempt.assessment.results_released_at is not None
     rows, total = [], 0
     for problem in problems:
-        counted = pick_counted(grouped.get(problem.pk, []), attempt.assessment.score_policy) if released else None
-        if counted is not None and counted.effective_score is not None:
-            total += counted.effective_score
+        items = grouped.get(problem.pk, [])
+        counted = pick_counted(items, attempt.assessment.score_policy) if released else None
+        score = counted_score(counted, items, penalty_percent=attempt.assessment.wrong_attempt_penalty_percent,
+                              marks=problem.marks)
+        if score is not None:
+            total += score
         ai = getattr(counted, "ai_review", None) if counted and attempt.assessment.show_ai_feedback else None
-        rows.append((problem, latest.get(problem.pk), counted, ai))
+        rows.append((problem, latest.get(problem.pk), counted, ai, score))
     return render(request, "assessments/attempt.html", {
         "attempt": attempt, "assessment": attempt.assessment, "rows": rows, "released": released,
         "total": total, "max_total": sum(problem.marks for problem in problems),
-        "active": attempt.is_active(), "server_now": timezone.now(),
+        "active": attempt.is_active(), "server_now": timezone.now(), "ai_judging": ai_enabled(),
+        "leaderboard": leaderboard_visible(attempt.assessment),
     })
 
 
@@ -199,6 +214,15 @@ def _attempt_problem(request, attempt_id, problem_id):
     return attempt, get_object_or_404(Problem, pk=problem_id)
 
 
+def _with_status(attempt):
+    statuses = problem_statuses(attempt)
+    problems = attempt.assessment.ordered_problems()
+    for problem in problems:
+        problem.status = statuses[problem.pk]
+        problem.status_label = STATUS_LABELS[problem.status]
+    return problems
+
+
 @student_only
 @require_GET
 @never_cache
@@ -208,7 +232,10 @@ def solve(request, attempt_id, problem_id):
         raise Http404("Problem not in this test.")
     drafts = {draft.language: draft.code for draft in Draft.objects.filter(attempt=attempt, problem=problem)}
     latest_draft = Draft.objects.filter(attempt=attempt, problem=problem).order_by("-updated_at").first()
-    languages = [(code, LANGUAGE_LABELS[code]) for code in attempt.assessment.allowed_languages]
+    enabled = {code for code, _ in enabled_languages()}
+    languages = [(code, LANGUAGE_LABELS[code]) for code in attempt.assessment.allowed_languages if code in enabled]
+    if not languages:
+        raise Http404("No language of this test is enabled.")
     initial_language = latest_draft.language if latest_draft else languages[0][0]
     starters = {code: (problem.starter_code or {}).get(code, "") for code, _ in languages}
     return render(request, "assessments/solve.html", {
@@ -221,10 +248,10 @@ def solve(request, attempt_id, problem_id):
         "examples": problem.test_cases.filter(visibility="public"),
         "languages": languages,
         "editor_state": {"drafts": drafts, "starters": starters, "language": initial_language},
-        "active": attempt.is_active(), "server_now": timezone.now(),
-        "problems": attempt.assessment.ordered_problems(),
+        "active": attempt.is_active(), "server_now": timezone.now(), "ai_judging": ai_enabled(),
+        "problems": _with_status(attempt),
         "remaining_submits": max(0, attempt.assessment.max_submissions_per_problem - attempt.submissions.filter(
-            problem=problem, kind=Submission.Kind.SUBMIT).count()),
+            problem=problem, kind=Submission.Kind.SUBMIT).exclude(verdict="IE").count()),
         "hints_available": hints_available(attempt.assessment), "hints_left": hints_left(attempt),
     })
 
@@ -339,3 +366,21 @@ def api_submission(request, submission_id):
         Submission.objects.select_related("problem"), pk=submission_id, student=request.user
     )
     return JsonResponse(student_view(submission))
+
+
+@student_only
+@require_GET
+@never_cache
+def submission_page(request, submission_id):
+    """One of the student's own submissions: code, verdict and the same case details the solve view shows."""
+    submission = get_object_or_404(Submission.objects.select_related("problem", "attempt__assessment"),
+                                   pk=submission_id, student=request.user, kind=Submission.Kind.SUBMIT)
+    assessment = submission.attempt.assessment
+    released = assessment.results_released_at is not None
+    review = getattr(submission, "ai_review", None) if released and assessment.show_ai_feedback else None
+    return render(request, "assessments/submission.html", {
+        "submission": submission, "assessment": assessment, "problem": submission.problem, "released": released,
+        # Everything about the cases comes through the student allowlist: a hidden case is its verdict, nothing else.
+        "result": student_view(submission), "language": LANGUAGE_LABELS.get(submission.language, submission.language),
+        "ai_feedback": review.result.get("reasoning") if review and review.result else "",
+    })

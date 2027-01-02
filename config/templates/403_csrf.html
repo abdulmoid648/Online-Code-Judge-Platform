@@ -1,0 +1,8 @@
+{% extends "base_error.html" %}
+{% block title %}Page expired{% endblock %}
+{% block topbar %}<header class="topbar">{% include "partials/brand.html" with href="/" %}</header>{% endblock %}
+{% block code %}Error 403{% endblock %}
+{% block heading %}Page expired{% endblock %}
+{% block content %}
+<p>Your form could not be sent because the page was open too long or your session changed. Reload the page and try again. Nothing was saved.</p>
+{% endblock %}

@@ -1,11 +1,9 @@
-{% load static %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Check your email</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>Check your email</h1>
-  <p>If the address can receive mail, a verification link was sent to {{ email }}.</p>
-</main>
-</body>
-</html>
+{% extends "base_auth.html" %}
+{% block title %}Check your email{% endblock %}
+{% block card %}
+<svg class="state-icon " width="48" height="48" aria-hidden="true"><use href="#icon-mail"/></svg>
+<h1>Check your email</h1>
+<p class="subtitle">If the address can receive mail, a verification link was sent to <strong>{{ email }}</strong>.</p>
+<p class="new-account"><a href="{% url 'accounts:login' %}">Back to sign in</a></p>
+
+{% endblock %}

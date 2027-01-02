@@ -44,7 +44,8 @@ PROBLEMS = [
         "solve": lambda s: f"{max(map(int, s.split()[1:]))}\n",
         "inputs": ["3\n1 5 2\n", "4\n-3 -1 -7 -2\n", "1\n9\n", "5\n0 0 0 0 0\n", "2\n-1000000000 1000000000\n",
                    "6\n4 4 9 9 1 2\n", "3\n7 6 5\n",
-                   "20000\n" + " ".join(map(str, _ints(1, 20000, -10**9, 10**9))) + "\n",
+                   # Maximum size: n = 10^5 at the full value range (about 1.04 MB, inside the runner's 1.1 MB stdin cap).
+                   "100000\n" + " ".join(map(str, _ints(1, 10**5, -10**9, 10**9))) + "\n",
                    "5\n-5 -4 -3 -2 -1\n", "3\n2 3 1\n"],
     },
     {
@@ -114,7 +115,9 @@ PROBLEMS = [
         "solve": lambda s: " ".join(map(str, sorted(map(int, s.split()[1:])))) + "\n",
         "inputs": ["3\n3 1 2\n", "5\n5 -1 3 -1 0\n", "1\n7\n", "4\n1 2 3 4\n", "4\n4 3 2 1\n", "3\n0 0 0\n",
                    "2\n1000000000 -1000000000\n",
-                   "20000\n" + " ".join(map(str, _ints(4, 20000, -10**9, 10**9))) + "\n", "6\n2 2 1 1 3 3\n",
+                   # Maximum n = 10^5. Values stay within 10^6 so the sorted output (about 0.74 MB) is well
+                   # under the runner's 1 MiB output cap; the full value range is tested in the case above.
+                   "100000\n" + " ".join(map(str, _ints(4, 10**5, -10**6, 10**6))) + "\n", "6\n2 2 1 1 3 3\n",
                    "3\n-5 10 -5\n"],
     },
     {
@@ -126,7 +129,8 @@ PROBLEMS = [
         "solve": lambda s: f"{len(s.split())}\n",
         "inputs": ["hello world\n", "one\ntwo three\n", "single\n", "   spaced    out   words  \n", "a b c d e f\n",
                    "line1\n\nline3\n", "x\n",
-                   " ".join("w" for _ in range(40000)) + "\n", "tabs\tand\tspaces here\n", "the quick brown fox\n"],
+                   # Maximum size: 50,000 words, exactly 10^5 characters with the newline.
+                   " ".join("w" for _ in range(50000)) + "\n", "tabs\tand\tspaces here\n", "the quick brown fox\n"],
     },
 ]
 

@@ -1,0 +1,9 @@
+{% extends "base_error.html" %}
+{% block title %}Something went wrong{% endblock %}
+{% block topbar %}<header class="topbar">{% include "partials/brand.html" with href="/" %}</header>{% endblock %}
+{% block code %}Error 500{% endblock %}
+{% block heading %}Something went wrong{% endblock %}
+{% block content %}
+<p>The server hit an error and could not finish your request. It has been logged. Please try again in a moment.</p>
+<p class="muted">If you were taking a test, your autosaved code is safe and the timer is kept by the server.</p>
+{% endblock %}

@@ -1,18 +1,33 @@
 from django import forms
 from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm, UserChangeForm
 from django.contrib.auth.password_validation import validate_password
+from django.template import loader
 
 from accounts.models import User
 
 
-class LoginForm(forms.Form):
-    email = forms.EmailField(max_length=254)
-    password = forms.CharField(widget=forms.PasswordInput, strip=False)
+class LoginAlertMixin:
+    """Ties the page's error alert to the inputs, so a screen reader reads it with the field."""
+
+    def add_error(self, field, error):
+        super().add_error(field, error)
+        if field is None:
+            for name in self.alert_fields:
+                self.fields[name].widget.attrs["aria-describedby"] = "login-alert"
+
+
+class LoginForm(LoginAlertMixin, forms.Form):
+    alert_fields = ("email", "password")
+
+    email = forms.EmailField(max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "username"}))
+    password = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}), strip=False)
+    remember_me = forms.BooleanField(label="Remember me", required=False)
 
 
 class RegistrationForm(forms.ModelForm):
-    password1 = forms.CharField(label="Password", widget=forms.PasswordInput)
-    password2 = forms.CharField(label="Confirm password", widget=forms.PasswordInput)
+    password1 = forms.CharField(label="Password", widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+    password2 = forms.CharField(label="Confirm password",
+                                widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
 
     class Meta:
         model = User
@@ -81,7 +96,14 @@ class AdminUserChangeForm(UserChangeForm):
 
 
 class AccountPasswordResetForm(PasswordResetForm):
-    pass
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email,
+                  html_email_template_name=None):
+        """Send the reset link through the email worker, with retries, instead of during the request."""
+        from accounts.emails import queue_email
+
+        subject = "".join(loader.render_to_string(subject_template_name, context).splitlines())
+        body = loader.render_to_string(email_template_name, context)
+        queue_email("password_reset", to_email, subject, body)
 
 
 class AccountSetPasswordForm(SetPasswordForm):

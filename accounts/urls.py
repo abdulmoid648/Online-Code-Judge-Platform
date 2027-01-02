@@ -16,6 +16,7 @@ from accounts.views import (
     teacher_portal,
     verify_email,
 )
+from siteconfig.views import platform_settings, send_test_email
 
 app_name = "accounts"
 urlpatterns = [
@@ -29,6 +30,8 @@ urlpatterns = [
     path("student/", student_portal, name="student_portal"),
     path("admin/", admin_portal, name="admin_portal"),
     path("admin/import-students/", import_students_csv, name="import_students"),
+    path("admin/settings/", platform_settings, name="platform_settings"),
+    path("admin/settings/test-email/", send_test_email, name="send_test_email"),
     path(
         "password-reset/",
         auth_views.PasswordResetView.as_view(

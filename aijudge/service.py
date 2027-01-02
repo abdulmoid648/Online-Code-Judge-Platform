@@ -58,46 +58,64 @@ def build_prompt(submission, version=None):
     })
 
 
+FENCE_RE = re.compile(r"\A```(?:json)?\s*\n(.*)\n\s*```\Z", re.DOTALL)
+REQUIRED_FIELDS = ("assessment", "score", "reasoning", "issues", "complexity", "quality_notes", "confidence", "flags")
+
+
+def _number(value, low, high):
+    return not isinstance(value, bool) and isinstance(value, (int, float)) and low <= value <= high
+
+
+def _text(value):
+    return isinstance(value, str) and value.strip() != ""
+
+
 def validate(raw):
-    """Parse and check the model's reply. Returns a clean dict or raises InvalidAIResponse."""
+    """Parse and check the model's reply. Returns a clean dict or raises InvalidAIResponse.
+
+    Strict: the reply must be one JSON object (optionally inside a single ```json fence, which
+    some models add) with every required field present and valid. Nothing is filled in with a
+    default, so an incomplete reply is retried and, if it stays incomplete, marked unavailable.
+    """
+    text = (raw or "").strip() if isinstance(raw, str) else ""
+    fenced = FENCE_RE.match(text)
     try:
-        data = json.loads(raw)
-    except (TypeError, ValueError):
-        match = re.search(r"\{.*\}", raw or "", re.DOTALL)  # some models wrap JSON in prose or fences
-        if not match:
-            raise InvalidAIResponse("reply is not JSON") from None
-        try:
-            data = json.loads(match.group(0))
-        except ValueError:
-            raise InvalidAIResponse("reply is not JSON") from None
+        data = json.loads(fenced.group(1) if fenced else text)
+    except ValueError:
+        raise InvalidAIResponse("reply is not a single JSON object") from None
     if not isinstance(data, dict):
         raise InvalidAIResponse("reply is not a JSON object")
-    if data.get("assessment") not in ASSESSMENTS:
+    missing = [name for name in REQUIRED_FIELDS if name not in data]
+    if missing:
+        raise InvalidAIResponse(f"missing fields: {', '.join(missing)}")
+    if data["assessment"] not in ASSESSMENTS:
         raise InvalidAIResponse("invalid assessment")
-    score = data.get("score")
-    if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 100:
+    if not _number(data["score"], 0, 100):
         raise InvalidAIResponse("score must be a number from 0 to 100")
-    confidence = data.get("confidence", 0.5)
-    if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
-        raise InvalidAIResponse("confidence must be from 0 to 1")
-    issues = data.get("issues", [])
+    if not _number(data["confidence"], 0, 1):
+        raise InvalidAIResponse("confidence must be a number from 0 to 1")
+    if not _text(data["reasoning"]):
+        raise InvalidAIResponse("reasoning must be a non-empty string")
+    if not isinstance(data["quality_notes"], str):
+        raise InvalidAIResponse("quality_notes must be a string")
+    issues = data["issues"]
     if not isinstance(issues, list) or any(not isinstance(item, str) for item in issues):
         raise InvalidAIResponse("issues must be a list of strings")
-    complexity = data.get("complexity") or {}
-    if not isinstance(complexity, dict):
-        raise InvalidAIResponse("complexity must be an object")
-    flags = data.get("flags") or {}
-    if not isinstance(flags, dict):
-        raise InvalidAIResponse("flags must be an object")
+    complexity = data["complexity"]
+    if not isinstance(complexity, dict) or not all(_text(complexity.get(key)) for key in ("time", "space")):
+        raise InvalidAIResponse("complexity must give both time and space")
+    flags = data["flags"]
+    if not isinstance(flags, dict) or any(not isinstance(flags.get(name), bool) for name in FLAG_NAMES):
+        raise InvalidAIResponse(f"flags must give true or false for {', '.join(FLAG_NAMES)}")
     return {
         "assessment": data["assessment"],
-        "score": round(float(score), 2),
-        "reasoning": str(data.get("reasoning", ""))[:2000],
+        "score": round(float(data["score"]), 2),
+        "reasoning": data["reasoning"][:2000],
         "issues": [item[:300] for item in issues[:20]],
-        "complexity": {"time": str(complexity.get("time", ""))[:100], "space": str(complexity.get("space", ""))[:100]},
-        "quality_notes": str(data.get("quality_notes", ""))[:1000],
-        "confidence": float(confidence),
-        "flags": {name: bool(flags.get(name, False)) for name in FLAG_NAMES},
+        "complexity": {"time": complexity["time"][:100], "space": complexity["space"][:100]},
+        "quality_notes": data["quality_notes"][:1000],
+        "confidence": float(data["confidence"]),
+        "flags": {name: flags[name] for name in FLAG_NAMES},
     }
 
 

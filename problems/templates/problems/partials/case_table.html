@@ -1,0 +1,14 @@
+{# Pass cases=<one visibility only>. #}
+<div class="table-wrap"><table>
+  <thead><tr><th>Order</th><th>Name</th><th>Input</th><th>Expected output</th><th>Points</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for case in cases %}
+    <tr>
+      <td class="mono">{{ case.position }}</td><td>{{ case.name }}</td>
+      <td><pre>{{ case.input_text|truncatechars:2000 }}</pre></td><td><pre>{{ case.expected_output|truncatechars:2000 }}</pre></td><td class="num">{{ case.points }}</td>
+      <td><div class="actions"><a class="btn btn-secondary btn-small" href="{% url 'problems:case_edit' problem.pk case.pk %}">Edit</a>
+        <form method="post" action="{% url 'problems:case_delete' problem.pk case.pk %}" data-confirm="Delete this test case?">{% csrf_token %}<button type="submit" class="btn-danger btn-small">Delete</button></form></div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>

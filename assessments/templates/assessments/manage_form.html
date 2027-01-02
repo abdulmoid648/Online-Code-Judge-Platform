@@ -1,18 +1,47 @@
-{% load static tz %}{% get_current_timezone as time_zone %}<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }}</title><link rel="stylesheet" href="{% static 'ocj/app.css' %}"></head>
-<body>
-{% include "partials/topbar.html" %}
-<main>
-  <h1>{{ title }}</h1>
-  <p>Times are in the {{ time_zone }} time zone. A student's deadline is the earlier of their start time plus the duration and the end of the window.</p>
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {{ form.as_p }}
+{% extends "base.html" %}{% load tz %}
+{% block title %}{% if form.errors %}Error: {% endif %}{{ title }}{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block crumbs %}<li><a href="{% url 'assessments:manage_list' %}">Tests</a></li>{% if assessment %}<li><a href="{% url 'assessments:manage_detail' assessment.pk %}">{{ assessment.title }}</a></li>{% endif %}<li aria-current="page">{{ title }}</li>{% endblock %}
+{% block content %}
+{% get_current_timezone as time_zone %}
+<header class="page-head"><div><h1>{{ title }}</h1></div></header>
+{% include "partials/form_errors.html" %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  <section class="card"><h2>About the test</h2>
+    {% include "partials/field.html" with field=form.title %}
+    {% include "partials/field.html" with field=form.description %}
+    {% include "partials/field.html" with field=form.problems %}
+  </section>
+  <section class="card"><h2>Schedule</h2>
+    <p class="muted">Times are in the {{ time_zone }} time zone. A student's deadline is the earlier of their start time plus the duration and the end of the window.</p>
+    <div class="fields">
+      {% include "partials/field.html" with field=form.starts_at %}
+      {% include "partials/field.html" with field=form.ends_at %}
+      {% include "partials/field.html" with field=form.duration_minutes %}
+    </div>
+  </section>
+  <section class="card"><h2>Who can take it</h2>
+    {% include "partials/field.html" with field=form.open_to_code %}
+    {% include "partials/field.html" with field=form.assigned_students %}
     {% if assessment and assessment.has_password %}<p>This test currently has a password.</p>{% endif %}
-    <button type="submit">Save test</button>
-  </form>
-  <p><a href="{% if assessment %}{% url 'assessments:manage_detail' assessment.pk %}{% else %}{% url 'assessments:manage_list' %}{% endif %}">Cancel</a></p>
-</main>
-</body>
-</html>
+    {% include "partials/field.html" with field=form.password %}
+    {% include "partials/field.html" with field=form.clear_password %}
+  </section>
+  <section class="card"><h2>Submissions and scoring</h2>
+    {% include "partials/field.html" with field=form.allowed_languages %}
+    <div class="fields">
+      {% include "partials/field.html" with field=form.max_submissions_per_problem %}
+      {% include "partials/field.html" with field=form.wrong_attempt_penalty_percent %}
+      {% include "partials/field.html" with field=form.scoring_mode %}
+      {% include "partials/field.html" with field=form.score_policy %}
+    </div>
+  </section>
+  <section class="card"><h2>What students see</h2>
+    {% include "partials/field.html" with field=form.max_hints %}
+    {% include "partials/field.html" with field=form.show_ai_feedback %}
+    {% include "partials/field.html" with field=form.show_leaderboard %}
+  </section>
+  <div class="form-actions"><button type="submit">Save test</button><a class="btn btn-secondary" href="{% if assessment %}{% url 'assessments:manage_detail' assessment.pk %}{% else %}{% url 'assessments:manage_list' %}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}
