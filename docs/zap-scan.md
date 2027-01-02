@@ -68,8 +68,14 @@ No fix was needed after this scan: the missing-header alerts from the first scan
 
 The new policy was also checked in a browser (headless Chrome) on the same branch. The code editor, the countdown, Run and Submit worked for a student with no policy error in the console.
 
-## Not covered
+## Limitations
 
-- **Active attacks.** An active scan (`zap-full-scan.py`) wasn't run.
-- **Admin pages while signed in.** ZAP saw only the admin sign-in page. The other admin pages get their headers from the same middleware.
-- **The JSON API.** The spider follows links and forms, so it didn't call the endpoints that the solve page's script uses. Their access rules are covered by `config/tests_access.py`, and their headers come from the same middleware.
+**All the scans were passive.** ZAP opened pages, read the responses and reported what it saw. It never tried an attack, so "0 FAIL" means that no passive rule failed. It does not mean that the site was tested against attacks.
+
+- **No active scan.** `zap-full-scan.py` was not run, so ZAP tried no SQL injection, cross-site scripting, command injection or path traversal.
+- **Forms were not really submitted.** The spider posted forms without a CSRF token and was refused (403), so ZAP never saw the pages that follow a successful form.
+- **One test, one student, one teacher.** ZAP does not compare accounts, so it cannot find one user reading another user's data. The automated access tests (`config/tests_access.py`) check that.
+- **Admin pages while signed in were not scanned.** ZAP saw only the admin sign-in page.
+- **The JSON API was not scanned.** The spider follows links and forms, so it did not call the addresses that the solve page's script uses.
+- **The code sandbox is out of its reach.** Malicious submissions are tested separately, against the real runner (`judge/tests_engine.py`).
+- **Development server, plain HTTP.** The scans ran on a local copy without HTTPS or a reverse proxy, so they say nothing about a real deployment's TLS or proxy settings.
