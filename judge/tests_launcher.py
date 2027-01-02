@@ -14,6 +14,7 @@ from django.test import SimpleTestCase
 
 LAUNCHER = settings.BASE_DIR / "runner" / "sandbox" / "launch.py"
 MARK = "@@OCJP-TRAILER@@"
+ADD = "import sys\na, b = map(int, sys.stdin.read().split())\nprint(a + b)\n"  # reads until end-of-file
 
 
 class LauncherTimeTests(SimpleTestCase):
@@ -28,6 +29,22 @@ class LauncherTimeTests(SimpleTestCase):
             process.wait(timeout=30)  # stdin is still open here
             trailer = next(line for line in process.stderr.read().decode().splitlines() if line.startswith(MARK))
             return process.stdout.read().decode(), json.loads(trailer.removeprefix(MARK))
+
+    def test_a_connection_that_closes_late_does_not_time_the_program_out(self):
+        output, facts = self.launch(ADD, b"2 3\n")
+        self.assertFalse(facts["timed_out"], facts)
+        self.assertEqual((output, facts["exit_code"]), ("5\n", 0))
+
+    def test_the_program_gets_its_whole_input_and_nothing_more(self):
+        count = "import sys\nprint(len(sys.stdin.buffer.read()))\n"
+        for data in (b"", "é中\n".encode(), b"x" * 1_000_000):  # empty, several bytes per letter, more than a pipe holds
+            with self.subTest(size=len(data)):
+                output, facts = self.launch(count, data, time_limit_ms=3000)
+                self.assertEqual((output, facts["timed_out"]), (f"{len(data)}\n", False))
+
+    def test_a_program_that_ignores_its_input_still_finishes(self):
+        output, facts = self.launch("print('done')\n", b"x" * 1_000_000, time_limit_ms=3000)
+        self.assertEqual((output, facts["exit_code"], facts["timed_out"]), ("done\n", 0, False))
 
     def test_a_program_the_machine_kept_waiting_is_not_timed_out(self):
         """The sleep stands for a slow disk or a busy CPU: no CPU time is used, but more than twice the limit passes."""
