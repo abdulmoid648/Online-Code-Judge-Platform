@@ -1,6 +1,8 @@
 # OWASP ZAP baseline scan (PBL 4.2)
 
-The ZAP baseline scan spiders the site without signing in and checks every response passively: headers, cookies, forms, and reflected parameters. It sends no attacks. The scan ran twice on 2026-12-28 and 2026-12-29:
+The ZAP baseline scan spiders the site and checks every response passively: headers, cookies, forms, and reflected parameters. It sends no attacks.
+
+The latest scan is the [final scan of 2027-01-02](#final-scan-2027-01-02), which also covers signed-in pages. The sections before it describe the first two scans, on 2026-12-28 and 2026-12-29, which were signed out:
 
 - **Before:** `main` at 152e938.
 - **After:** the `final/security-headers` branch.
@@ -42,8 +44,32 @@ The reports (`zap-report.html`, `zap-report.json`) are listed in `.gitignore` an
 | Session management response identified (10112) | Info | | | **No action.** ZAP found the `csrftoken` cookie. |
 | User controllable HTML element attribute (10031) | Info | `/admin/login/?next=` | same | **No action.** Django's admin puts `next` in a hidden input with auto-escaping; ZAP reports the reflection, not an injection. |
 
+## Final scan, 2027-01-02
+
+This scan ran on the `final/verify-20-items` branch at 3933362, which has all the open features and the new page design together. `DEBUG` was `False` and the demo data was seeded. ZAP ran three times: signed out, as a student with a test in progress, and as a teacher. For the signed-in runs, ZAP sent the session cookie of a demo account with every request (its `replacer` add-on).
+
+| Run | URLs | FAIL | WARN | PASS | Pages reached |
+|---|---|---|---|---|---|
+| Signed out | 26 | 0 | 5 | 63 | Sign-in, register, password reset, admin sign-in |
+| Student | 53 | 0 | 4 | 64 | Test list, the test in progress, all 6 of its solve pages |
+| Teacher | 86 | 0 | 5 | 63 | Dashboard, problem bank, test forms, submissions, results and CSV, leaderboard, analytics, drafts, similarity |
+
+The web log shows that the signed-in pages returned their real content (status 200). The spider also posted the forms it found, without a CSRF token; every one of those requests was refused (403).
+
+| Alert (ZAP id) | Risk | Where | Decision |
+|---|---|---|---|
+| CSP: style-src unsafe-inline (10055) | Medium | `/admin/login/` only | **Accepted for the Django admin**, as above. No student or teacher page has it. |
+| Application error disclosure (90022) | Medium | Teacher, `/submissions/test/1/analytics/` | **False alarm.** ZAP matched the words "internal errors" in the page's own help text ("internal errors left out"). The page returned 200 and shows no error detail. |
+| Server leaks version information (10036) | Low | All three runs | **Accepted, deployment note**, as above. |
+| User controllable HTML element attribute (10031) | Info | Teacher, the filters on the problem bank and submissions pages | **No action.** The filter form shows the chosen values again, with Django's auto-escaping. |
+| Non-storable / storable content (10049), authentication request (10111), session management (10112) | Info | | **No action**, as above. Signed-in pages are sent with `no-store`. |
+
+No fix was needed after this scan: the missing-header alerts from the first scan have not come back.
+
+The new policy was also checked in a browser (headless Chrome) on the same branch. The code editor, the countdown, Run and Submit worked for a student with no policy error in the console.
+
 ## Not covered
 
-- **Signed-in pages.** The baseline scan doesn't sign in, so the solve page, teacher pages and the JSON API weren't spidered. Their headers come from the same middleware and are checked by `config/tests_security_headers.py`, which tests the solve and attempt pages with a signed-in student.
 - **Active attacks.** An active scan (`zap-full-scan.py`) wasn't run.
-- **Browser behaviour under the new policy** (CodeMirror, the countdown, the confirm dialogs) hasn't been clicked through yet. CodeMirror sets styles through the DOM (`element.style`), which a CSP does not block, but this should be checked in a browser before merging.
+- **Admin pages while signed in.** ZAP saw only the admin sign-in page. The other admin pages get their headers from the same middleware.
+- **The JSON API.** The spider follows links and forms, so it didn't call the endpoints that the solve page's script uses. Their access rules are covered by `config/tests_access.py`, and their headers come from the same middleware.
