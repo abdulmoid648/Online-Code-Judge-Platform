@@ -2,6 +2,9 @@
 
 import json
 import logging
+import os
+import subprocess
+import sys
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
@@ -127,8 +130,6 @@ class JsonLoggingTests(TestCase):
         try:
             raise ValueError("bad input")
         except ValueError:
-            import sys
-
             record = logging.LogRecord("x", logging.ERROR, __file__, 1, "failed", (), sys.exc_info())
         entry = json.loads(JsonFormatter().format(record))
         self.assertIn("ValueError: bad input", entry["exception"])
@@ -139,3 +140,21 @@ class JsonLoggingTests(TestCase):
         self.assertEqual(settings.LOGGING["formatters"]["json"]["()"], "config.logging.JsonFormatter")
         self.assertIn(settings.LOGGING["root"]["level"], ("DEBUG", "INFO", "WARNING", "ERROR"))
         self.assertEqual(settings.LOGGING["loggers"]["django.request"]["level"], "WARNING")
+
+    def test_the_worker_and_the_request_log_write_json_too(self):
+        """Celery and Django's server each install their own plain-text log format unless told not to."""
+        script = (
+            "import logging, django; django.setup(); from config.celery import app; app.log.setup(loglevel='INFO')\n"
+            "logging.getLogger('submissions.tasks').info('submission 7 judged')\n"
+            "logging.getLogger('celery.app.trace').info('task done', extra={'data': {'args': 'reset-link-771'}})\n"
+            "logging.getLogger('django.server').info('GET /health/', extra={'request': object(), 'server_time': 'now'})\n"
+        )
+        env = {**os.environ, "DJANGO_SETTINGS_MODULE": "config.settings", "LOG_FORMAT": "json", "LOG_LEVEL": "INFO"}
+        done = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, timeout=60,
+                              check=True)
+        entries = [json.loads(line) for line in done.stderr.splitlines()]
+        self.assertEqual([(entry["level"], entry["logger"], entry["message"]) for entry in entries], [
+            ("INFO", "submissions.tasks", "submission 7 judged"), ("INFO", "celery.app.trace", "task done"),
+            ("INFO", "django.server", "GET /health/")])
+        self.assertNotIn("request", entries[2])  # only the raw socket, which says nothing
+        self.assertNotIn("reset-link-771", done.stderr)  # task arguments can hold an email with a private link

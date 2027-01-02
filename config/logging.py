@@ -16,8 +16,13 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "message": record.getMessage(),
         }
+        skip = ()
+        if record.name == "django.server":  # the raw socket and a second timestamp
+            skip = ("request", "server_time")
+        elif record.name.startswith("celery"):  # the task's arguments: an email's can hold a private link
+            skip = ("data",)
         for key, value in vars(record).items():
-            if key not in _STANDARD and not key.startswith("_"):
+            if key not in _STANDARD and key not in skip and not key.startswith("_"):
                 entry[key] = value if isinstance(value, (str, int, float, bool, type(None))) else str(value)
         if record.exc_info:
             entry["exception"] = self.formatException(record.exc_info)
